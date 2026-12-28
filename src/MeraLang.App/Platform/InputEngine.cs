@@ -71,6 +71,18 @@ internal sealed class InputEngine : IDisposable
 
     public bool Ready => _session != null;
 
+#if SELFTEST
+    public System.Collections.Concurrent.ConcurrentQueue<string> Log { get; } = new();
+#endif
+
+    [Conditional("SELFTEST")]
+    private void Trace(string message)
+    {
+#if SELFTEST
+        Log.Enqueue(message);
+#endif
+    }
+
     public void Update(Settings settings, bool pro) => Post(() =>
     {
         _settings = settings;
@@ -140,6 +152,7 @@ internal sealed class InputEngine : IDisposable
         // Some applications repeat the focus event for the same control while the user types.
         if (type == Native.EVENT_OBJECT_FOCUS && _focus == (hwnd, idObject, idChild)) return;
         _focus = (hwnd, idObject, idChild);
+        Trace($"event {type:X} {hwnd:X} {idObject} {idChild}");
         _guard.FocusChanged();
         _session?.Reset();
     }
@@ -243,6 +256,7 @@ internal sealed class InputEngine : IDisposable
         }
 
         var layout = Focused(out var excluded);
+        Trace($"key vk={vk:X2} scan={key.scanCode:X2} flags={key.flags:X} layout={layout?.Map.Language.ToString() ?? "none"} excluded={excluded} safe={_guard.IsSafe}");
         if (layout == null || excluded || !_guard.IsSafe)
         {
             session.Reset();
@@ -253,6 +267,7 @@ internal sealed class InputEngine : IDisposable
         {
             var boundary = vk == Native.VK_SPACE ? Boundary.Space : vk == Native.VK_TAB ? Boundary.Tab : Boundary.Enter;
             var correction = session.End(boundary, layout.Map, _layouts.Select(l => l.Map).ToList());
+            Trace(correction == null ? "no correction" : $"correction -{correction.Backspaces} '{correction.Text}'");
             if (correction == null) return false;
             Corrected?.Invoke(correction.To);
             if (_settings.SwitchOnly)

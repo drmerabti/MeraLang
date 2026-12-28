@@ -98,14 +98,17 @@ internal static class SelfTest
         ActivateKeyboardLayout(english, 0);
         await Task.Delay(1000);
         await Press(sentence);
-        check(box.Text == "السلام عليكم ", $"wrong-layout Arabic is corrected (got '{box.Text}')");
+        var corrected = box.Text == "السلام عليكم ";
+        check(corrected, $"wrong-layout Arabic is corrected (got '{box.Text}')");
+        if (!corrected) check(false, "trace: " + string.Join(" | ", engine.Log));
 
         box.Clear();
         ActivateKeyboardLayout(english, 0);
         await Task.Delay(1000);
         await Press(sentence[..7]);
+        var before = box.Text;
         await Press([0x45], Native.VK_PAUSE);
-        check(box.Text == "hgsghl ", $"Pause reverts (got '{box.Text}')");
+        check(before == "السلام " && box.Text == "hgsghl ", $"Pause reverts (got '{before}' then '{box.Text}')");
         window.Close();
     }
 
