@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Writes src/MeraLang.App/Strings/<code>.json from the table below."""
+import json
+import pathlib
+
+CODES = "ar en fr es pt de zh ru tr ja".split()
+
+TABLE = {
+"nav_general": ["عام","General","Général","General","Geral","Allgemein","常规","Общие","Genel","全般"],
+"nav_correction": ["التصحيح","Correction","Correction","Corrección","Correção","Korrektur","纠正","Исправление","Düzeltme","修正"],
+"nav_pro": ["Pro","Pro","Pro","Pro","Pro","Pro","Pro","Pro","Pro","Pro"],
+"nav_about": ["حول","About","À propos","Acerca de","Sobre","Info","关于","О программе","Hakkında","情報"],
+"language": ["لغة الواجهة","Interface language","Langue de l'interface","Idioma de la interfaz","Idioma da interface","Oberflächensprache","界面语言","Язык интерфейса","Arayüz dili","表示言語"],
+"enabled": ["التصحيح التلقائي","Automatic correction","Correction automatique","Corrección automática","Correção automática","Automatische Korrektur","自动纠正","Автоматическое исправление","Otomatik düzeltme","自動修正"],
+"startup": ["التشغيل مع بدء Windows","Start with Windows","Lancer au démarrage de Windows","Iniciar con Windows","Iniciar com o Windows","Mit Windows starten","开机时启动","Запускать вместе с Windows","Windows ile başlat","Windows 起動時に開始"],
+"theme": ["المظهر","Theme","Thème","Tema","Tema","Design","主题","Тема","Tema","テーマ"],
+"theme_system": ["حسب النظام","Use system setting","Paramètre système","Usar el del sistema","Usar o do sistema","Systemeinstellung","跟随系统","Как в системе","Sistem ayarı","システム設定"],
+"theme_light": ["فاتح","Light","Clair","Claro","Claro","Hell","浅色","Светлая","Açık","ライト"],
+"theme_dark": ["داكن","Dark","Sombre","Oscuro","Escuro","Dunkel","深色","Тёмная","Koyu","ダーク"],
+"layouts": ["لوحات المفاتيح المكتشفة","Detected keyboard layouts","Claviers détectés","Teclados detectados","Teclados detectados","Erkannte Tastaturlayouts","检测到的键盘布局","Найденные раскладки","Algılanan klavye düzenleri","検出されたキーボード配列"],
+"layouts_warning": ["أضف لغتين على الأقل (العربية أو الفرنسية أو الإنجليزية) من إعدادات Windows ← الوقت واللغة.","Add at least two of Arabic, French and English in Windows Settings > Time & language.","Ajoutez au moins deux langues parmi l'arabe, le français et l'anglais dans Paramètres Windows > Heure et langue.","Añada al menos dos idiomas entre árabe, francés e inglés en Configuración de Windows > Hora e idioma.","Adicione pelo menos dois idiomas entre árabe, francês e inglês em Configurações do Windows > Hora e idioma.","Fügen Sie in den Windows-Einstellungen unter „Zeit und Sprache“ mindestens zwei der Sprachen Arabisch, Französisch und Englisch hinzu.","请在 Windows 设置 > 时间和语言中添加阿拉伯语、法语、英语中的至少两种。","Добавьте не менее двух языков (арабский, французский, английский) в Параметры Windows > Время и язык.","Windows Ayarları > Zaman ve dil bölümünden Arapça, Fransızca ve İngilizceden en az ikisini ekleyin.","Windows の設定 > 時刻と言語 で、アラビア語・フランス語・英語のうち 2 つ以上を追加してください。"],
+"lang_Arabic": ["العربية","Arabic","Arabe","Árabe","Árabe","Arabisch","阿拉伯语","Арабский","Arapça","アラビア語"],
+"lang_French": ["الفرنسية","French","Français","Francés","Francês","Französisch","法语","Французский","Fransızca","フランス語"],
+"lang_English": ["الإنجليزية","English","Anglais","Inglés","Inglês","Englisch","英语","Английский","İngilizce","英語"],
+"switch_only": ["تبديل اللغة فقط","Switch layout only","Changer de clavier uniquement","Solo cambiar el teclado","Apenas trocar o teclado","Nur Layout wechseln","仅切换键盘布局","Только переключать раскладку","Yalnızca klavye düzenini değiştir","配列の切り替えのみ"],
+"switch_only_hint": ["لا يُستبدل النص المكتوب.","The typed text is not replaced.","Le texte saisi n'est pas remplacé.","El texto escrito no se sustituye.","O texto digitado não é substituído.","Der getippte Text wird nicht ersetzt.","不替换已输入的文字。","Набранный текст не заменяется.","Yazılan metin değiştirilmez.","入力した文字は置き換えません。"],
+"revert_key": ["مفتاح التراجع","Revert key","Touche d'annulation","Tecla para deshacer","Tecla para desfazer","Rückgängig-Taste","撤销键","Клавиша отмены","Geri alma tuşu","元に戻すキー"],
+"revert_hint": ["اضغطه مباشرة بعد التصحيح. Delete لإلغائه.","Press right after a correction. Delete clears it.","À presser juste après une correction. Suppr pour l'effacer.","Púlsela justo después de una corrección. Supr la borra.","Pressione logo após uma correção. Delete a remove.","Direkt nach einer Korrektur drücken. Entf löscht sie.","纠正后立即按下。按 Delete 清除。","Нажмите сразу после исправления. Delete — убрать.","Düzeltmeden hemen sonra basın. Delete ile kaldırın.","修正の直後に押します。Delete で解除。"],
+"skip_terminals": ["عدم التصحيح في نوافذ الأوامر (Terminal)","Do not correct in terminals","Ne pas corriger dans les terminaux","No corregir en terminales","Não corrigir em terminais","Nicht in Terminals korrigieren","不在终端中纠正","Не исправлять в терминалах","Terminallerde düzeltme","ターミナルでは修正しない"],
+"pro_buy": ["شراء Pro","Get Pro","Obtenir Pro","Obtener Pro","Obter Pro","Pro holen","获取 Pro","Купить Pro","Pro'yu al","Pro を入手"],
+"pro_info": ["دفعة واحدة من Microsoft Store، دون اشتراك.","One-time purchase in the Microsoft Store. No subscription.","Achat unique dans le Microsoft Store. Sans abonnement.","Compra única en Microsoft Store. Sin suscripción.","Compra única na Microsoft Store. Sem assinatura.","Einmaliger Kauf im Microsoft Store. Kein Abo.","在 Microsoft Store 一次性购买，无需订阅。","Разовая покупка в Microsoft Store. Без подписки.","Microsoft Store'da tek seferlik satın alma. Abonelik yok.","Microsoft Store での買い切り。サブスクリプションなし。"],
+"convert_key": ["تحويل النص المحدد","Convert selected text","Convertir le texte sélectionné","Convertir el texto seleccionado","Converter o texto selecionado","Markierten Text umwandeln","转换所选文字","Преобразовать выделенный текст","Seçili metni dönüştür","選択した文字を変換"],
+"toggle_key": ["تشغيل/إيقاف التصحيح","Turn correction on or off","Activer ou désactiver la correction","Activar o desactivar la corrección","Ativar ou desativar a correção","Korrektur ein- oder ausschalten","开启或关闭纠正","Включить или выключить исправление","Düzeltmeyi aç veya kapat","修正のオン/オフ"],
+"excluded_apps": ["البرامج المستثناة","Excluded apps","Applications exclues","Aplicaciones excluidas","Aplicativos excluídos","Ausgeschlossene Apps","排除的应用","Исключённые приложения","Hariç tutulan uygulamalar","除外するアプリ"],
+"excluded_hint": ["اسم ملف في كل سطر، مثل code.exe","One file name per line, for example code.exe","Un nom de fichier par ligne, par exemple code.exe","Un nombre de archivo por línea, por ejemplo code.exe","Um nome de arquivo por linha, por exemplo code.exe","Ein Dateiname pro Zeile, zum Beispiel code.exe","每行一个文件名，例如 code.exe","Одно имя файла в строке, например code.exe","Her satıra bir dosya adı, örneğin code.exe","1 行に 1 つのファイル名（例: code.exe）"],
+"never_words": ["كلمات لا تُصحَّح أبداً","Words never to correct","Mots à ne jamais corriger","Palabras que nunca se corrigen","Palavras que nunca são corrigidas","Nie zu korrigierende Wörter","永不纠正的词语","Слова, которые не исправлять","Asla düzeltilmeyecek sözcükler","修正しない単語"],
+"always_words": ["كلمات يجب التعرف عليها دائماً","Words always to recognise","Mots à toujours reconnaître","Palabras que se reconocen siempre","Palavras sempre reconhecidas","Immer zu erkennende Wörter","始终识别的词语","Слова, которые всегда распознавать","Her zaman tanınacak sözcükler","常に認識する単語"],
+"statistics": ["عدد التصحيحات","Corrections made","Corrections effectuées","Correcciones realizadas","Correções feitas","Durchgeführte Korrekturen","纠正次数","Выполнено исправлений","Yapılan düzeltmeler","修正回数"],
+"reset": ["تصفير","Reset","Réinitialiser","Restablecer","Redefinir","Zurücksetzen","重置","Сбросить","Sıfırla","リセット"],
+"privacy": ["يعمل دون اتصال. لا يُحفظ ما تكتبه ولا يُرسل إلى أي مكان. حقول كلمات المرور متجاهلة.","Works offline. What you type is never saved or sent anywhere. Password fields are skipped.","Fonctionne hors ligne. Votre saisie n'est jamais enregistrée ni envoyée. Les champs de mot de passe sont ignorés.","Funciona sin conexión. Lo que escribe nunca se guarda ni se envía. Se omiten los campos de contraseña.","Funciona offline. O que você digita nunca é salvo nem enviado. Campos de senha são ignorados.","Funktioniert offline. Ihre Eingaben werden nie gespeichert oder gesendet. Kennwortfelder werden übersprungen.","离线运行。您输入的内容不会被保存或发送。密码框会被忽略。","Работает без интернета. Набранный текст не сохраняется и никуда не отправляется. Поля паролей пропускаются.","Çevrimdışı çalışır. Yazdıklarınız kaydedilmez ve gönderilmez. Parola alanları atlanır.","オフラインで動作します。入力内容は保存も送信もされません。パスワード欄は対象外です。"],
+"credits": ["المصادر","Credits","Crédits","Créditos","Créditos","Danksagungen","致谢","Благодарности","Emeği geçenler","クレジット"],
+"press_key": ["اضغط المفتاح… (Esc للإلغاء)","Press a key… (Esc cancels)","Appuyez… (Échap annule)","Pulse una tecla… (Esc cancela)","Pressione… (Esc cancela)","Taste drücken… (Esc: Abbruch)","请按键…（Esc 取消）","Нажмите… (Esc — отмена)","Tuşa basın… (Esc iptal)","キーを押す…（Esc で中止）"],
+"none": ["لا شيء","None","Aucune","Ninguna","Nenhuma","Keine","无","Нет","Yok","なし"],
+"tray_paused": ["متوقف","Paused","En pause","En pausa","Em pausa","Angehalten","已暂停","Приостановлено","Duraklatıldı","一時停止中"],
+"tray_settings": ["الإعدادات","Settings","Paramètres","Configuración","Configurações","Einstellungen","设置","Параметры","Ayarlar","設定"],
+"tray_exit": ["خروج","Exit","Quitter","Salir","Sair","Beenden","退出","Выход","Çıkış","終了"],
+}
+
+target = pathlib.Path(__file__).resolve().parent.parent / "src/MeraLang.App/Strings"
+for index, code in enumerate(CODES):
+    strings = {key: values[index] for key, values in TABLE.items() if len(values) == len(CODES)}
+    assert len(strings) == len(TABLE), "a row is missing a language"
+    (target / f"{code}.json").write_text(json.dumps(strings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

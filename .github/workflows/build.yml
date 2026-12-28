@@ -1,0 +1,109 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Engine tests
+        run: dotnet test tests/MeraLang.Core.Tests -c Release
+
+      - name: Typing test on real Windows
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          dotnet publish src/MeraLang.App -c Release -r win-x64 --self-contained -p:SelfTest=true -o build/selftest
+          $run = Start-Process build/selftest/MeraLang.exe -ArgumentList "--selftest", "$pwd\selftest-out" -PassThru
+          if (-not $run.WaitForExit(180000)) { $run.Kill(); throw "self-test timed out" }
+          Get-Content selftest-out/selftest.log -Encoding utf8 | ForEach-Object {
+            $level = if ($_ -like "FAIL*") { "error" } else { "notice" }
+            if ($_ -match "^(PASS|FAIL)") { Write-Host "::${level}::$_" } else { Write-Host $_ }
+          }
+          if ($run.ExitCode -ne 0) { throw "self-test failed" }
+
+      - name: Screenshots and test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest
+          path: selftest-out
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installers
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
+        run: |
+          $version = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "1.0.0" }
+          ./packaging/build.ps1 -Version $version
+          Get-ChildItem dist | ForEach-Object { Write-Host "::notice::built $($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB" }
+
+      - name: Silent install and uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/*-Setup.exe | Where-Object Name -notlike "*TEST*"
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $folder = "$env:LOCALAPPDATA\Programs\MeraLang"
+          if (-not (Test-Path "$folder\MeraLang.exe")) { throw "not installed" }
+          $app = Start-Process "$folder\MeraLang.exe" -PassThru
+          Start-Sleep 8
+          if ($app.HasExited) { throw "the installed app exited" }
+          $app.Kill(); $app.WaitForExit()
+          Start-Process "$folder\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+          Write-Host "::notice::installed, ran and uninstalled"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeraLang-setup
+          path: |
+            dist/*-Setup.exe
+            !dist/*TEST*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-ProUnlocked-setup
+          path: dist/*TEST*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeraLang-store-msixbundle
+          path: dist/*.msixbundle
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MeraLang-*
+          path: dist
+          merge-multiple: true
+      - name: Draft release with the installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Only MeraLang-* artifacts are downloaded, so the Pro-unlocked test build stays out.
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "MeraLang $GITHUB_REF_NAME"

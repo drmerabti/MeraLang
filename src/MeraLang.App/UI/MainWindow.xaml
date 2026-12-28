@@ -1,0 +1,229 @@
+<Window x:Class="MeraLang.App.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:MeraLang.App.UI"
+        Width="820" Height="620" MinWidth="660" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        </Style>
+        <!-- WPF has no toggle switch; this follows the Windows 11 one. -->
+        <Style x:Key="Switch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent" Width="40" Height="20">
+                            <Border x:Name="Track" CornerRadius="10" BorderThickness="1"
+                                    Background="{DynamicResource ControlAltFillColorSecondaryBrush}"
+                                    BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
+                            <Ellipse x:Name="Knob" Width="12" Height="12" Margin="4,0" HorizontalAlignment="Left"
+                                     Fill="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Knob" Property="Width" Value="14"/>
+                                <Setter TargetName="Knob" Property="Height" Value="14"/>
+                                <Setter TargetName="Knob" Property="Margin" Value="3,0"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                <Setter TargetName="Track" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+
+        <Button x:Name="Globe" Grid.Column="1" HorizontalAlignment="Right" Margin="0,12,24,0" Click="OnGlobe"
+                ToolTip="{ui:T language}" AutomationProperties.Name="{ui:T language}">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE774;"/>
+        </Button>
+
+        <ListBox x:Name="Nav" Grid.RowSpan="2" Margin="8,56,0,8" Background="Transparent" BorderThickness="0"
+                 SelectionChanged="OnNavigate">
+            <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_general}"/></ListBoxItem>
+            <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_correction}"/></ListBoxItem>
+            <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_pro}"/></ListBoxItem>
+            <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_about}"/></ListBoxItem>
+        </ListBox>
+
+        <ScrollViewer x:Name="Scroller" Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,0,24,24">
+            <Grid>
+                <StackPanel x:Name="PageGeneral">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{ui:T nav_general}"/>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <CheckBox x:Name="EnabledSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnOption" AutomationProperties.Name="{ui:T enabled}"/>
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:T enabled}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <CheckBox x:Name="StartupSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnStartupClick" AutomationProperties.Name="{ui:T startup}"/>
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:T startup}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" MinWidth="170" SelectionChanged="OnTheme" AutomationProperties.Name="{ui:T theme}">
+                                <ComboBoxItem Content="{ui:T theme_system}"/>
+                                <ComboBoxItem Content="{ui:T theme_light}"/>
+                                <ComboBoxItem Content="{ui:T theme_dark}"/>
+                            </ComboBox>
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:T theme}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:T layouts}"/>
+                            <TextBlock x:Name="LayoutList" Style="{StaticResource Hint}"/>
+                            <TextBlock x:Name="LayoutWarning" Style="{StaticResource Hint}" Text="{ui:T layouts_warning}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="PageCorrection">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{ui:T nav_correction}"/>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <CheckBox x:Name="SwitchOnlySwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnOption" AutomationProperties.Name="{ui:T switch_only}"/>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:T switch_only}"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="{ui:T switch_only_hint}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button x:Name="RevertButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:T revert_key}"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="{ui:T revert_hint}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <CheckBox x:Name="TerminalSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnOption" AutomationProperties.Name="{ui:T skip_terminals}"/>
+                            <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T skip_terminals}"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="PagePro">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{ui:T nav_pro}"/>
+                    <Border x:Name="Upsell" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Content="{ui:T pro_buy}" Click="OnBuy"/>
+                            <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T pro_info}"/>
+                        </DockPanel>
+                    </Border>
+                    <StackPanel x:Name="ProOptions">
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <Button x:Name="ConvertButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
+                                <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T convert_key}"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <Button x:Name="ToggleButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
+                                <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T toggle_key}"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:T excluded_apps}"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="{ui:T excluded_hint}"/>
+                                <TextBox x:Name="ExcludedBox" FlowDirection="LeftToRight" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:T never_words}"/>
+                                <TextBox x:Name="NeverBox" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:T always_words}"/>
+                                <TextBox x:Name="AlwaysBox" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{ui:T reset}" Click="OnResetStatistics"/>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="{ui:T statistics}"/>
+                                    <TextBlock x:Name="StatisticsText" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="PageAbout">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{ui:T nav_about}"/>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock x:Name="VersionText" Style="{StaticResource Label}"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="{ui:T privacy}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:T credits}"/>
+                            <TextBlock Style="{StaticResource Hint}" FlowDirection="LeftToRight"
+                                       Text="Word frequencies: FrequencyWords by Hermit Dave (OpenSubtitles 2018), CC BY-SA 4.0. See THIRD-PARTY-NOTICES.md."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

@@ -1,0 +1,171 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using MeraLang.App.Platform;
+using MeraLang.App.UI;
+using MeraLang.Core;
+
+namespace MeraLang.App;
+
+public partial class App : Application
+{
+    private Mutex? _instance;
+    private EventWaitHandle? _show;
+    private TrayIcon? _tray;
+    private MainWindow? _window;
+    private DispatcherTimer? _saveTimer;
+
+    internal Settings Settings { get; private set; } = new();
+    internal InputEngine? Engine { get; private set; }
+    internal bool IsPro { get; private set; }
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+#if SELFTEST
+        if (e.Args is ["--selftest", var folder, ..])
+        {
+            Shutdown(await SelfTest.RunAsync(folder));
+            return;
+        }
+#endif
+        // Both editions share the names: two keyboard hooks would correct each other.
+        _instance = new Mutex(true, "Local\\MeraLang.Instance", out var first);
+        _show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\MeraLang.Show");
+        if (!first)
+        {
+            _show.Set();
+            Shutdown();
+            return;
+        }
+        ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Dispatcher.BeginInvoke(ShowSettings), null, -1, false);
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            args.Handled = true;
+            MessageBox.Show(args.Exception.Message, AppEnvironment.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+        };
+
+        var firstRun = !System.IO.File.Exists(AppEnvironment.SettingsPath);
+        Settings = Settings.Load(AppEnvironment.SettingsPath);
+        Loc.Instance.Use(Settings.UiLanguage);
+        ApplyTheme();
+
+        _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _saveTimer.Tick += (_, _) => Save();
+
+        Engine = new InputEngine(Settings.Clone(), IsPro);
+        Engine.Corrected += language => Dispatcher.BeginInvoke(() => Count(language));
+        Engine.ToggleRequested += () => Dispatcher.BeginInvoke(() => Change(s => s.Enabled = !s.Enabled));
+        Engine.ConvertRequested += () => Dispatcher.BeginInvoke(async () => await SelectionService.ConvertAsync(Engine));
+
+        _tray = new TrayIcon { BuildMenu = BuildTrayMenu };
+        _tray.Open += ShowSettings;
+        UpdateTray();
+
+        if (firstRun) Save();
+        var silent = e.Args.Contains("--tray") || AppEnvironment.StartedByStartupTask;
+        if (firstRun || !silent) ShowSettings();
+
+        SetPro(await AppEnvironment.HasProAsync());
+    }
+
+    internal void SetPro(bool value)
+    {
+        if (IsPro == value) return;
+        IsPro = value;
+        Engine?.Update(Settings.Clone(), IsPro);
+        _window?.Refresh();
+    }
+
+    /// <summary>Applies one change to the settings, saves it and tells everyone.</summary>
+    internal void Change(Action<Settings> change)
+    {
+        change(Settings);
+        Save();
+        Engine?.Update(Settings.Clone(), IsPro);
+        UpdateTray();
+        _window?.Refresh();
+    }
+
+    internal void ApplyTheme() => ThemeMode = Settings.Theme switch
+    {
+        ThemeChoice.Light => ThemeMode.Light,
+        ThemeChoice.Dark => ThemeMode.Dark,
+        _ => ThemeMode.System,
+    };
+
+    internal void ChangeLanguage(string code)
+    {
+        Loc.Instance.Use(code);
+        Change(s => s.UiLanguage = code);
+    }
+
+    private void Count(Language language)
+    {
+        var key = language.ToString();
+        Settings.Statistics[key] = Settings.Statistics.GetValueOrDefault(key) + 1;
+        _window?.RefreshStatistics();
+        // Batched: a disk write per correction would be wasteful.
+        _saveTimer?.Start();
+    }
+
+    private void Save()
+    {
+        _saveTimer?.Stop();
+        try
+        {
+            Settings.Save(AppEnvironment.SettingsPath);
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine(e);
+        }
+    }
+
+    internal void ShowSettings()
+    {
+        if (_window == null)
+        {
+            _window = new MainWindow(this);
+            _window.Closed += (_, _) => _window = null;
+            _window.Show();
+        }
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+    }
+
+    private void UpdateTray() => _tray?.SetTip(
+        Settings.Enabled ? AppEnvironment.Name : $"{AppEnvironment.Name} — {Loc.Instance["tray_paused"]}");
+
+    private ContextMenu BuildTrayMenu()
+    {
+        var menu = new ContextMenu
+        {
+            FlowDirection = Loc.Instance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+        };
+        Add("enabled", () => Change(s => s.Enabled = !s.Enabled), Settings.Enabled);
+        Add("switch_only", () => Change(s => s.SwitchOnly = !s.SwitchOnly), Settings.SwitchOnly);
+        menu.Items.Add(new Separator());
+        Add("tray_settings", ShowSettings);
+        Add("tray_exit", Shutdown);
+        return menu;
+
+        void Add(string key, Action action, bool isChecked = false)
+        {
+            var item = new MenuItem { Header = Loc.Instance[key], IsChecked = isChecked };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_saveTimer?.IsEnabled == true) Save();
+        _tray?.Dispose();
+        Engine?.Dispose();
+        _show?.Dispose();
+        _instance?.Dispose();
+        base.OnExit(e);
+    }
+}

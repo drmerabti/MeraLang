@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>MeraLang</AssemblyName>
+    <RootNamespace>MeraLang.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\MeraLang.ico</ApplicationIcon>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeIdentifiers>win-x64;win-x86;win-arm64</RuntimeIdentifiers>
+    <!-- ThemeMode (the Fluent theme switch) is still marked experimental in .NET 10. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <!-- Test build only: -p:ProUnlocked=true. Never used for the Store or the public installer. -->
+  <PropertyGroup Condition="'$(ProUnlocked)'=='true'">
+    <DefineConstants>$(DefineConstants);PRO_UNLOCKED</DefineConstants>
+  </PropertyGroup>
+  <!-- CI only: -p:SelfTest=true adds the end-to-end typing test. -->
+  <PropertyGroup Condition="'$(SelfTest)'=='true'">
+    <DefineConstants>$(DefineConstants);SELFTEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MeraLang.Core\MeraLang.Core.csproj" />
+    <EmbeddedResource Include="Strings\*.json" LogicalName="strings.%(Filename).json" />
+    <Resource Include="Assets\MeraLang.ico" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

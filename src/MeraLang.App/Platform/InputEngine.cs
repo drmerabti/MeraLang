@@ -1,0 +1,363 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using MeraLang.Core;
+
+namespace MeraLang.App.Platform;
+
+/// <summary>
+/// Owns the keyboard hook on a dedicated thread. Every field below is touched by that thread only;
+/// other threads talk to it through <see cref="Post"/>.
+/// </summary>
+internal sealed class InputEngine : IDisposable
+{
+    private const uint WM_WORK = 0x8001;
+    private static readonly string[] TerminalClasses =
+        ["ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "mintty", "PuTTY", "VirtualConsoleClass"];
+
+    private readonly ConcurrentQueue<Action> _work = new();
+    private readonly Native.HookProc _keyboardProc, _mouseProc;
+    private readonly Native.WinEventProc _eventProc;
+    private readonly ManualResetEventSlim _started = new();
+    private readonly Thread _thread;
+    private readonly FocusGuard _guard = new();
+    private readonly HashSet<uint> _swallowed = [];
+
+    private uint _threadId;
+    private Settings _settings;
+    private bool _pro;
+    private TypingSession? _session;
+    private IReadOnlyList<InstalledLayout> _layouts = [];
+    private long _layoutsRead = long.MinValue;
+    private IntPtr _window;
+    private bool _windowExcluded;
+    private IntPtr _expectedLayout;
+    private long _expectedUntil;
+    private bool _caps;
+    private bool _suspended;
+    private (IntPtr, int, int) _focus;
+
+    /// <summary>Raised on the hook thread after a correction, with the target language.</summary>
+    public event Action<Language>? Corrected;
+    public event Action? ToggleRequested;
+    public event Action? ConvertRequested;
+
+    /// <summary>Self-test only: treat synthetic input from another source as typing.</summary>
+    public bool AcceptInjected { get; init; }
+
+    public InputEngine(Settings settings, bool pro)
+    {
+        _settings = settings;
+        _pro = pro;
+        _keyboardProc = OnKeyboard;
+        _mouseProc = OnMouse;
+        _eventProc = OnWinEvent;
+        _thread = new Thread(Run) { IsBackground = true, Name = "MeraLang input" };
+        _thread.Start();
+        _started.Wait();
+
+        Task.Run(() =>
+        {
+            var models = Enum.GetValues<Language>().ToDictionary(l => l, LanguageModel.LoadEmbedded);
+            Post(() =>
+            {
+                _session = new TypingSession(new Detector(models));
+                ApplyWords();
+            });
+        });
+    }
+
+    public bool Ready => _session != null;
+
+    public void Update(Settings settings, bool pro) => Post(() =>
+    {
+        _settings = settings;
+        _pro = pro;
+        _window = IntPtr.Zero;
+        _session?.Reset();
+        ApplyWords();
+    });
+
+    private void ApplyWords()
+    {
+        if (_session == null) return;
+        var words = new UserWords();
+        if (_pro)
+        {
+            foreach (var word in _settings.NeverWords) words.Never(word);
+            foreach (var word in _settings.AlwaysWords) words.Always(word);
+        }
+        _session.Words = words;
+    }
+
+    private void Post(Action action)
+    {
+        _work.Enqueue(action);
+        Native.PostThreadMessageW(_threadId, WM_WORK, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    private void Run()
+    {
+        _threadId = Native.GetCurrentThreadId();
+        _caps = (Native.GetKeyState(Native.VK_CAPITAL) & 1) != 0;
+        var module = Native.GetModuleHandleW(null);
+        var keyboard = Native.SetWindowsHookExW(Native.WH_KEYBOARD_LL, _keyboardProc, module, 0);
+        var mouse = Native.SetWindowsHookExW(Native.WH_MOUSE_LL, _mouseProc, module, 0);
+        var foreground = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _eventProc, 0, 0, 0);
+        var focus = Native.SetWinEventHook(Native.EVENT_OBJECT_FOCUS, Native.EVENT_OBJECT_FOCUS, IntPtr.Zero, _eventProc, 0, 0, 0);
+        _started.Set();
+
+        while (Native.GetMessageW(out var message, IntPtr.Zero, 0, 0) > 0)
+        {
+            if (message.message == WM_WORK)
+                while (_work.TryDequeue(out var action)) action();
+            else
+            {
+                Native.TranslateMessage(ref message);
+                Native.DispatchMessageW(ref message);
+            }
+        }
+
+        Native.UnhookWindowsHookEx(keyboard);
+        Native.UnhookWindowsHookEx(mouse);
+        Native.UnhookWinEvent(foreground);
+        Native.UnhookWinEvent(focus);
+    }
+
+    /// <summary>While the user is choosing a hotkey, every key goes through untouched.</summary>
+    public void Suspend(bool suspended) => Post(() =>
+    {
+        _suspended = suspended;
+        _session?.Reset();
+    });
+
+    public void Switch(Language language) => Post(() => SwitchTo(language));
+
+    private void OnWinEvent(IntPtr hook, uint type, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+    {
+        // Some applications repeat the focus event for the same control while the user types.
+        if (type == Native.EVENT_OBJECT_FOCUS && _focus == (hwnd, idObject, idChild)) return;
+        _focus = (hwnd, idObject, idChild);
+        _guard.FocusChanged();
+        _session?.Reset();
+    }
+
+    private IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam)
+    {
+        var message = (int)wParam;
+        if (code >= 0 && message is Native.WM_LBUTTONDOWN or Native.WM_RBUTTONDOWN or Native.WM_MBUTTONDOWN)
+        {
+            _session?.Reset();
+            // A click can move to another box without a focus event.
+            _guard.FocusChanged();
+        }
+        return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    private IntPtr OnKeyboard(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0)
+        {
+            try
+            {
+                var key = Marshal.PtrToStructure<Native.KBDLLHOOKSTRUCT>(lParam);
+                var message = (int)wParam;
+                if (key.dwExtraInfo != Injector.Marker && Handle(key, message is Native.WM_KEYDOWN or Native.WM_SYSKEYDOWN))
+                    return 1;
+            }
+            catch (Exception e)
+            {
+                // An exception must never escape a hook: it would take the process down.
+                Debug.WriteLine(e);
+                _session?.Reset();
+            }
+        }
+        return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    private static bool Down(int vk) => (Native.GetAsyncKeyState(vk) & 0x8000) != 0;
+
+    /// <summary>Returns true when the key must not reach the application.</summary>
+    private bool Handle(Native.KBDLLHOOKSTRUCT key, bool down)
+    {
+        var vk = (int)key.vkCode;
+        // Swallow the release of any key whose press we swallowed.
+        if (!down) return _swallowed.Remove(key.vkCode);
+        if (_suspended) return false;
+
+        if (vk == Native.VK_CAPITAL) _caps = !_caps;
+        if (vk is Native.VK_SHIFT or Native.VK_CONTROL or Native.VK_MENU or Native.VK_CAPITAL or Native.VK_LWIN or Native.VK_RWIN
+            or (>= Native.VK_LSHIFT and <= Native.VK_RMENU))
+            return false;
+
+        if ((key.flags & Native.LLKHF_INJECTED) != 0 && !AcceptInjected)
+        {
+            // Other programs typing (password managers, remote tools): stay out of the way.
+            _session?.Reset();
+            return false;
+        }
+
+        bool shift = Down(Native.VK_SHIFT), control = Down(Native.VK_CONTROL), alt = Down(Native.VK_MENU);
+        var win = Down(Native.VK_LWIN) || Down(Native.VK_RWIN);
+        var modifiers = (alt ? 1 : 0) | (control ? 2 : 0) | (shift ? 4 : 0) | (win ? 8 : 0);
+
+        if (_pro && Matches(_settings.ToggleKey, vk, modifiers))
+        {
+            _session?.Reset();
+            ToggleRequested?.Invoke();
+            return Swallow(key);
+        }
+        if (_pro && Matches(_settings.ConvertKey, vk, modifiers))
+        {
+            _session?.Reset();
+            ConvertRequested?.Invoke();
+            return Swallow(key);
+        }
+
+        var session = _session;
+        if (session == null || !_settings.Enabled) return false;
+
+        if (session.CanRevert && Matches(_settings.RevertKey, vk, modifiers))
+        {
+            var undo = session.Revert();
+            if (undo != null)
+            {
+                Apply(undo, 0);
+                return Swallow(key);
+            }
+        }
+
+        var altGr = Down(Native.VK_RMENU) && control;
+        if (win || (!altGr && (control || alt)) || vk == Native.VK_PACKET)
+        {
+            session.Reset();
+            return false;
+        }
+
+        if (vk == Native.VK_BACK)
+        {
+            session.Backspace();
+            return false;
+        }
+
+        var layout = Focused(out var excluded);
+        if (layout == null || excluded || !_guard.IsSafe)
+        {
+            session.Reset();
+            return false;
+        }
+
+        if (vk is Native.VK_SPACE or Native.VK_RETURN or Native.VK_TAB)
+        {
+            var boundary = vk == Native.VK_SPACE ? Boundary.Space : vk == Native.VK_TAB ? Boundary.Tab : Boundary.Enter;
+            var correction = session.End(boundary, layout.Map, _layouts.Select(l => l.Map).ToList());
+            if (correction == null) return false;
+            Corrected?.Invoke(correction.To);
+            if (_settings.SwitchOnly)
+            {
+                // The text stays; only the layout changes, so the boundary goes through untouched.
+                SwitchTo(correction.To);
+                return false;
+            }
+            Apply(correction, vk);
+            return Swallow(key);
+        }
+
+        var extended = (key.flags & Native.LLKHF_EXTENDED) != 0;
+        var stroke = new KeyStroke((ushort)key.scanCode, shift, altGr, _caps);
+        if (!extended && layout.Map.TryGet(stroke, out _)) session.Type(stroke, layout.Map.Language);
+        else session.Reset();
+        return false;
+    }
+
+    private static bool Matches(Hotkey hotkey, int vk, int modifiers) =>
+        hotkey.Key != 0 && hotkey.Key == vk && hotkey.Modifiers == modifiers;
+
+    private bool Swallow(Native.KBDLLHOOKSTRUCT key)
+    {
+        _swallowed.Add(key.vkCode);
+        return true;
+    }
+
+    private void Apply(Correction correction, int boundaryKey)
+    {
+        // In switch-only mode the text was never changed, so reverting only switches back.
+        if (!_settings.SwitchOnly) Injector.Replace(correction.Backspaces, correction.Text, boundaryKey);
+        SwitchTo(correction.To);
+    }
+
+    private void SwitchTo(Language language)
+    {
+        // Selection conversion can ask for a switch before anything has been typed.
+        if (_layouts.Count == 0) _layouts = Layouts.Installed();
+        var layout = _layouts.FirstOrDefault(l => l.Map.Language == language);
+        if (layout == null) return;
+        var window = Native.GetForegroundWindow();
+        var thread = Native.GetWindowThreadProcessId(window, out _);
+        var info = new Native.GUITHREADINFO { cbSize = Marshal.SizeOf<Native.GUITHREADINFO>() };
+        var target = Native.GetGUIThreadInfo(thread, ref info) && info.hwndFocus != IntPtr.Zero ? info.hwndFocus : window;
+        Native.PostMessageW(target, Native.WM_INPUTLANGCHANGEREQUEST, IntPtr.Zero, layout.Handle);
+        // The application applies the change a little later.
+        _expectedLayout = layout.Handle;
+        _expectedUntil = Environment.TickCount64 + 500;
+    }
+
+    /// <summary>The layout of the focused window and whether that window is excluded.</summary>
+    private InstalledLayout? Focused(out bool excluded)
+    {
+        var now = Environment.TickCount64;
+        if (now - _layoutsRead > 5000)
+        {
+            _layouts = Layouts.Installed();
+            _layoutsRead = now;
+        }
+
+        var window = Native.GetForegroundWindow();
+        var thread = Native.GetWindowThreadProcessId(window, out var process);
+        if (window != _window)
+        {
+            _window = window;
+            _windowExcluded = IsExcluded(window, process);
+            _expectedUntil = 0;
+        }
+        excluded = _windowExcluded;
+
+        var handle = Native.GetKeyboardLayout(thread);
+        if (now < _expectedUntil)
+        {
+            if (handle == _expectedLayout) _expectedUntil = 0;
+            else handle = _expectedLayout;
+        }
+        return _layouts.FirstOrDefault(l => l.Handle == handle)
+            ?? _layouts.FirstOrDefault(l => l.Map.Language == Layouts.LanguageOf(handle));
+    }
+
+    private bool IsExcluded(IntPtr window, uint process)
+    {
+        if (window == IntPtr.Zero || process == Environment.ProcessId && !AcceptInjected) return true;
+        var name = new StringBuilder(128);
+        Native.GetClassNameW(window, name, name.Capacity);
+        if (_settings.SkipTerminals && TerminalClasses.Contains(name.ToString())) return true;
+        if (!_pro || _settings.ExcludedApps.Count == 0) return false;
+        try
+        {
+            using var running = Process.GetProcessById((int)process);
+            var executable = running.ProcessName;
+            return _settings.ExcludedApps.Any(a =>
+                string.Equals(Path.GetFileNameWithoutExtension(a.Trim()), executable, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Native.PostThreadMessageW(_threadId, Native.WM_QUIT, IntPtr.Zero, IntPtr.Zero);
+        _thread.Join(2000);
+        _guard.Dispose();
+    }
+}
