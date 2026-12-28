@@ -9,16 +9,14 @@ Offline; typed text is never saved or sent.
 
 ## Downloads
 
-Open the **Actions** tab, pick the latest successful **build** run and download from **Artifacts**
-(GitHub wraps each download in a zip):
+Open the **Actions** tab, pick the latest successful **build** run and look under **Artifacts**.
 
-| Artifact | Contents |
-|---|---|
-| `MeraLang-setup` | EXE installer (Free edition; x64, x86, ARM64) |
-| `MeraLang-store-msixbundle` | `.msixbundle` for Partner Center (unsigned; the Store signs it) |
-| `TEST-ProUnlocked-setup` | Test installer with every Pro feature. Do not distribute |
+While testing, there is one download: `MeraLang-<version>-TEST-ProUnlocked-Setup.exe`, the test
+installer with every Pro feature. Do not distribute it.
 
-Pushing a tag such as `v1.0.0` also creates a draft GitHub release with the two public files.
+The two public files (`MeraLang-setup`, the Free EXE installer, and `MeraLang-store-msixbundle`, the
+unsigned bundle for Partner Center) are published when you run the workflow by hand with **full**
+ticked, or push a tag such as `v1.0.0`, which also creates a draft GitHub release.
 
 ## Before publishing to the Store
 

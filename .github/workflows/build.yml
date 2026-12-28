@@ -3,6 +3,11 @@ name: build
 on:
   push:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Also publish the public installer and the msixbundle
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +40,7 @@ jobs:
           if ($run.ExitCode -ne 0) { throw "self-test failed" }
 
       - name: Screenshots and test log
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: selftest
@@ -69,7 +74,18 @@ jobs:
           Start-Process "$folder\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
           Write-Host "::notice::installed, ran and uninstalled"
 
+      # While testing, only the test installer is published. The two public files appear for a
+      # version tag, or when the workflow is run by hand with "full" ticked.
+      - name: Test installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/*TEST*.exe
+          # A plain .exe download, without a zip around it.
+          archive: false
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.full
         with:
           name: MeraLang-setup
           path: |
@@ -78,12 +94,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
-        with:
-          name: TEST-ProUnlocked-setup
-          path: dist/*TEST*
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.full
         with:
           name: MeraLang-store-msixbundle
           path: dist/*.msixbundle
