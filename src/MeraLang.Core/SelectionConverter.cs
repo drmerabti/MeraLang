@@ -11,9 +11,9 @@ public static class SelectionConverter
 
         // The source is the layout that can type the most of the text.
         var source = installed.OrderByDescending(l => Coverage(text, l)).First();
-        var arabicSource = source.Language == Language.Arabic;
-        // Latin text goes to Arabic when Arabic is installed; Arabic goes to the first Latin layout.
-        var target = installed.FirstOrDefault(l => arabicSource ? l.Language != Language.Arabic : l.Language == Language.Arabic)
+        // Latin text goes to the other script (Arabic first) and the reverse; otherwise to the next layout.
+        var target = installed.Where(l => IsLatin(l.Language) != IsLatin(source.Language))
+                .OrderBy(l => l.Language).FirstOrDefault()
             ?? installed.FirstOrDefault(l => l.Language != source.Language);
         if (target == null) return null;
 
@@ -32,6 +32,9 @@ public static class SelectionConverter
         }
         return (result.ToString(), target.Language);
     }
+
+    private static bool IsLatin(Language language) =>
+        language is not (Language.Arabic or Language.Persian or Language.Russian);
 
     private static int Coverage(string text, LayoutMap layout) =>
         text.Count(c => char.IsLetter(c) && layout.TryGetStroke(c.ToString(), out _));

@@ -15,18 +15,21 @@ public sealed class Settings
 {
     public bool Enabled { get; set; } = true;
     public bool SwitchOnly { get; set; }
+    /// <summary>Installed languages the user has switched off; their dictionaries are not loaded.</summary>
+    public List<Language> DisabledLanguages { get; set; } = [];
     public bool SkipTerminals { get; set; } = true;
     public string UiLanguage { get; set; } = "";
     public ThemeChoice Theme { get; set; }
     public Hotkey RevertKey { get; set; } = new(0x13); // Pause
+
+    public Hotkey ToggleKey { get; set; } = Hotkey.None;
+    public Dictionary<string, int> Statistics { get; set; } = [];
 
     // Pro
     public List<string> ExcludedApps { get; set; } = [];
     public List<string> NeverWords { get; set; } = [];
     public List<string> AlwaysWords { get; set; } = [];
     public Hotkey ConvertKey { get; set; } = new(0x78, 2 | 4); // Ctrl+Shift+F9
-    public Hotkey ToggleKey { get; set; } = Hotkey.None;
-    public Dictionary<string, int> Statistics { get; set; } = [];
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -43,6 +46,7 @@ public sealed class Settings
             loaded.RevertKey ??= new Hotkey(0x13);
             loaded.ConvertKey ??= Hotkey.None;
             loaded.ToggleKey ??= Hotkey.None;
+            loaded.DisabledLanguages ??= [];
             loaded.ExcludedApps ??= [];
             loaded.NeverWords ??= [];
             loaded.AlwaysWords ??= [];

@@ -30,6 +30,10 @@ internal sealed class InputEngine : IDisposable
     private bool _pro;
     private TypingSession? _session;
     private IReadOnlyList<InstalledLayout> _layouts = [];
+    // Only installed and enabled languages have their dictionary in memory.
+    private readonly Dictionary<Language, LanguageModel> _models = new();
+    private readonly HashSet<Language> _loading = [];
+    private string _collected = "";
     private long _layoutsRead;
     private IntPtr _window;
     private bool _windowExcluded;
@@ -37,6 +41,7 @@ internal sealed class InputEngine : IDisposable
     private long _expectedUntil;
     private bool _caps;
     private bool _suspended;
+    private volatile bool _ready;
     private (IntPtr, int, int) _focus;
 
     /// <summary>Raised on the hook thread after a correction, with the target language.</summary>
@@ -58,18 +63,16 @@ internal sealed class InputEngine : IDisposable
         _thread.Start();
         _started.Wait();
 
-        Task.Run(() =>
+        Post(() =>
         {
-            var models = Enum.GetValues<Language>().ToDictionary(l => l, LanguageModel.LoadEmbedded);
-            Post(() =>
-            {
-                _session = new TypingSession(new Detector(models));
-                ApplyWords();
-            });
+            _session = new TypingSession(new Detector(_models));
+            ApplyWords();
+            RefreshLayouts();
         });
     }
 
-    public bool Ready => _session != null;
+    /// <summary>True once every needed dictionary is loaded.</summary>
+    public bool Ready => _ready;
 
 #if SELFTEST
     public System.Collections.Concurrent.ConcurrentQueue<string> Log { get; } = new();
@@ -90,7 +93,49 @@ internal sealed class InputEngine : IDisposable
         _window = IntPtr.Zero;
         _session?.Reset();
         ApplyWords();
+        RefreshLayouts();
     });
+
+    private bool Enabled(Language language) => !_settings.DisabledLanguages.Contains(language);
+
+    private List<LayoutMap> ActiveMaps() => _layouts.Select(l => l.Map).Where(m => Enabled(m.Language)).ToList();
+
+    private void RefreshLayouts()
+    {
+        _layouts = Layouts.Installed();
+        _layoutsRead = Environment.TickCount64;
+
+        var needed = _layouts.Select(l => l.Map.Language).Where(Enabled).ToHashSet();
+        // With fewer than two languages there is nothing to compare, so load nothing.
+        if (needed.Count < 2) needed.Clear();
+
+        var unused = _models.Keys.Where(l => !needed.Contains(l)).ToList();
+        foreach (var language in unused) _models.Remove(language);
+
+        foreach (var language in needed)
+        {
+            if (_models.ContainsKey(language) || !_loading.Add(language)) continue;
+            Task.Run(() =>
+            {
+                var model = LanguageModel.LoadEmbedded(language);
+                Post(() =>
+                {
+                    _loading.Remove(language);
+                    _models[language] = model;
+                    RefreshLayouts();
+                });
+            });
+        }
+
+        _ready = needed.Count > 0 && needed.All(_models.ContainsKey);
+        // Give back the memory used while reading the word lists, once per change.
+        var loaded = string.Join(",", _models.Keys.Order());
+        if (_loading.Count == 0 && loaded != _collected)
+        {
+            _collected = loaded;
+            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        }
+    }
 
     private void ApplyWords()
     {
@@ -216,7 +261,7 @@ internal sealed class InputEngine : IDisposable
         var win = Down(Native.VK_LWIN) || Down(Native.VK_RWIN);
         var modifiers = (alt ? 1 : 0) | (control ? 2 : 0) | (shift ? 4 : 0) | (win ? 8 : 0);
 
-        if (_pro && Matches(_settings.ToggleKey, vk, modifiers))
+        if (Matches(_settings.ToggleKey, vk, modifiers))
         {
             _session?.Reset();
             ToggleRequested?.Invoke();
@@ -257,7 +302,7 @@ internal sealed class InputEngine : IDisposable
 
         var layout = Focused(out var excluded);
         Trace($"key vk={vk:X2} scan={key.scanCode:X2} flags={key.flags:X} layout={layout?.Map.Language.ToString() ?? "none"} excluded={excluded} safe={_guard.IsSafe}");
-        if (layout == null || excluded || !_guard.IsSafe)
+        if (layout == null || excluded || !_guard.IsSafe || !Enabled(layout.Map.Language))
         {
             session.Reset();
             return false;
@@ -266,7 +311,7 @@ internal sealed class InputEngine : IDisposable
         if (vk is Native.VK_SPACE or Native.VK_RETURN or Native.VK_TAB)
         {
             var boundary = vk == Native.VK_SPACE ? Boundary.Space : vk == Native.VK_TAB ? Boundary.Tab : Boundary.Enter;
-            var correction = session.End(boundary, layout.Map, _layouts.Select(l => l.Map).ToList());
+            var correction = session.End(boundary, layout.Map, ActiveMaps());
             Trace(correction == null ? "no correction" : $"correction -{correction.Backspaces} '{correction.Text}'");
             if (correction == null) return false;
             Corrected?.Invoke(correction.To);
@@ -323,11 +368,7 @@ internal sealed class InputEngine : IDisposable
     private InstalledLayout? Focused(out bool excluded)
     {
         var now = Environment.TickCount64;
-        if (_layouts.Count == 0 || now - _layoutsRead > 5000)
-        {
-            _layouts = Layouts.Installed();
-            _layoutsRead = now;
-        }
+        if (_layouts.Count == 0 || now - _layoutsRead > 5000) RefreshLayouts();
 
         var window = Native.GetForegroundWindow();
         var thread = Native.GetWindowThreadProcessId(window, out var process);

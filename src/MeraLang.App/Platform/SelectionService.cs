@@ -7,7 +7,7 @@ namespace MeraLang.App.Platform;
 /// <summary>Converts the selected text of the active application through the clipboard.</summary>
 internal static class SelectionService
 {
-    public static async Task ConvertAsync(InputEngine engine)
+    public static async Task ConvertAsync(InputEngine engine, IReadOnlyList<Language> disabled)
     {
         // Wait for the hotkey to be released, or Ctrl+C would become Ctrl+Shift+C.
         for (var i = 0; i < 100 && ModifierDown(); i++) await Task.Delay(20);
@@ -24,7 +24,8 @@ internal static class SelectionService
                 if (Clipboard.ContainsText()) selected = Clipboard.GetText();
             }
             var converted = selected.Length is > 0 and <= 20_000
-                ? SelectionConverter.Convert(selected, Layouts.Installed().Select(l => l.Map).ToList())
+                ? SelectionConverter.Convert(selected,
+                    Layouts.Installed().Select(l => l.Map).Where(m => !disabled.Contains(m.Language)).ToList())
                 : null;
             if (converted is { } result)
             {

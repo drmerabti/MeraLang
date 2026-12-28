@@ -20,6 +20,11 @@ internal static class Layouts
         0x01 => Language.Arabic,
         0x0C => Language.French,
         0x09 => Language.English,
+        0x0A => Language.Spanish,
+        0x07 => Language.German,
+        0x1F => Language.Turkish,
+        0x19 => Language.Russian,
+        0x29 => Language.Persian,
         _ => null,
     };
 

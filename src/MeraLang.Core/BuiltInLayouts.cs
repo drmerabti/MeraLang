@@ -29,10 +29,37 @@ public static class BuiltInLayouts
         ["ذ1234567890-=", "ضصثقفغعهخحجد\\", "شسيبلاتنمكط", "\0ئءؤر\uFEFBىةوزظ"],
         ["\u0651!@#$%^&*)(_+", "\u064E\u064B\u064F\u064C\uFEF9إ‘÷×؛<>|", "\u0650\u064D][\uFEF7أـ،/:\"", "\0~\u0652}{\uFEF5آ’,.؟"]);
 
+    public static LayoutMap Spanish { get; } = Build(Language.Spanish,
+        ["º1234567890'¡", "qwertyuiop`+ç", "asdfghjklñ´", "<zxcvbnm,.-"],
+        ["ª!\"·$%&/()=?¿", "QWERTYUIOP^*Ç", "ASDFGHJKLÑ¨", ">ZXCVBNM;:_"],
+        deadPlain: "`´", deadShift: "^¨");
+
+    public static LayoutMap German { get; } = Build(Language.German,
+        ["^1234567890ß´", "qwertzuiopü+#", "asdfghjklöä", "<yxcvbnm,.-"],
+        ["°!\"§$%&/()=?`", "QWERTZUIOPÜ*'", "ASDFGHJKLÖÄ", ">YXCVBNM;:_"],
+        deadPlain: "^´", deadShift: "`");
+
+    public static LayoutMap Turkish { get; } = Build(Language.Turkish,
+        ["\"1234567890*-", "qwertyuıopğü,", "asdfghjklşi", "<zxcvbnmöç."],
+        ["é!'^+%&/()=?_", "QWERTYUIOPĞÜ;", "ASDFGHJKLŞİ", ">ZXCVBNMÖÇ:"]);
+
+    public static LayoutMap Russian { get; } = Build(Language.Russian,
+        ["ё1234567890-=", "йцукенгшщзхъ\\", "фывапролджэ", "\\ячсмитьбю."],
+        ["Ё!\"№;%:?*()_+", "ЙЦУКЕНГШЩЗХЪ/", "ФЫВАПРОЛДЖЭ", "/ЯЧСМИТЬБЮ,"]);
+
+    public static LayoutMap Persian { get; } = Build(Language.Persian,
+        ["÷1234567890-=", "ضصثقفغعهخحجچپ", "شسیبلاتنمکگ", "\0ظطزرذدئو./"],
+        ["×!@#$%^&*)(_+", "\u064B\u064C\u064D\uFEFB،؛,][\\}{|", "\u064E\u064F\u0650\u0651ۀآـ«»:\"", "\0ةيژؤإأء<>؟"]);
+
     public static LayoutMap For(Language language) => language switch
     {
         Language.Arabic => Arabic,
         Language.French => French,
+        Language.Spanish => Spanish,
+        Language.German => German,
+        Language.Turkish => Turkish,
+        Language.Russian => Russian,
+        Language.Persian => Persian,
         _ => English,
     };
 

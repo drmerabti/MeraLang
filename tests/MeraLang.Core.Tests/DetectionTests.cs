@@ -56,6 +56,91 @@ public sealed class DetectionTests(Models models) : IClassFixture<Models>
         Assert.Equal(Language.Arabic, layout);
     }
 
+    [Theory]
+    // بسم الله الرحمن الرحيم
+    [InlineData("fsl hggi hgvplk hgvpdl ", "بسم الله الرحمن الرحيم ")]
+    // السلام عليكم ورحمة الله وبركاته
+    [InlineData("hgsghl ugd;l ,vplm hggi ,fv;hji ", "السلام عليكم ورحمة الله وبركاته ")]
+    // في المصنع اليوم
+    [InlineData("td hglwku hgd,l ", "في المصنع اليوم ")]
+    public void The_whole_sentence_is_fixed_from_its_first_word(string keys, string expected)
+    {
+        var (screen, layout) = Type(keys, Language.English);
+        Assert.Equal(expected, screen);
+        Assert.Equal(Language.Arabic, layout);
+    }
+
+    [Theory]
+    [InlineData("hello fsl hggi hgvplk ", "hello بسم الله الرحمن ")]
+    [InlineData("please check. hgsghl ugd;l ", "please check. السلام عليكم ")]
+    public void Words_meant_as_typed_stay(string keys, string expected) =>
+        Assert.Equal(expected, Type(keys, Language.English).Screen);
+
+    [Theory]
+    [InlineData(Language.Russian, "ghbdtn vbh ", "привет мир ")]
+    [InlineData(Language.Persian, "sghl ", "سلام ")]
+    public void Other_scripts_typed_on_QWERTY(Language language, string keys, string expected)
+    {
+        var (screen, layout) = Type(keys, Language.English, null, Language.English, language);
+        Assert.Equal(expected, screen);
+        Assert.Equal(language, layout);
+    }
+
+    [Fact]
+    public void Arabic_wins_over_Persian_for_an_Arabic_sentence()
+    {
+        var (screen, layout) = Type("fsl hggi hgvplk hgvpdl ", Language.English, null, Enum.GetValues<Language>());
+        Assert.Equal("بسم الله الرحمن الرحيم ", screen);
+        Assert.Equal(Language.Arabic, layout);
+    }
+
+    [Theory]
+    [InlineData("Merabti hgsghl ugd;l ", "Merabti السلام عليكم ")]
+    [InlineData("check the PLC hgsghl ugd;l ", "check the PLC السلام عليكم ")]
+    [InlineData("we are on the site hgsghl ugd;l ", "we are on the site السلام عليكم ")]
+    public void Names_and_acronyms_before_a_switch_stay(string keys, string expected) =>
+        Assert.Equal(expected, Type(keys, Language.English).Screen);
+
+    [Fact]
+    public void Ordinary_sentences_survive_with_every_layout_installed()
+    {
+        foreach (var sentence in new[]
+        {
+            "please check the pump and the kiln before the next shift ",
+            "we have a meeting at the plant tomorrow morning ",
+            "the motor is hot and the fan was stopped by the operator ",
+        })
+            Assert.Equal(sentence, Type(sentence, Language.English, null, Enum.GetValues<Language>()).Screen);
+    }
+
+    [Fact]
+    public void Backspacing_over_a_space_keeps_the_sentence()
+    {
+        var session = new TypingSession(new Detector(models.All));
+        var english = BuiltInLayouts.English;
+        void Keys(string keys)
+        {
+            foreach (var c in keys)
+            {
+                if (c == ' ') Assert.Null(session.End(Boundary.Space, english, Models.Installed));
+                else if (c == '<') session.Backspace();
+                else
+                {
+                    Assert.True(english.TryGetStroke(c.ToString(), out var stroke));
+                    session.Type(stroke, Language.English);
+                }
+            }
+        }
+
+        // بسم, a space, then erase the space and type it again.
+        Keys("fsl <");
+        Keys(" hggi");
+        var fix = session.End(Boundary.Space, english, Models.Installed);
+        Assert.NotNull(fix);
+        Assert.Equal("بسم الله", fix.Text);
+        Assert.Equal("fsl hggi".Length, fix.Backspaces);
+    }
+
     [Fact]
     public void English_typed_on_Arabic_is_corrected()
     {

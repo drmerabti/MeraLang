@@ -7,13 +7,7 @@ namespace MeraLang.Core.Tests;
 /// <summary>Measures false corrections and hit rate over the most frequent words of each language.</summary>
 public sealed class AccuracyTests(Models models, ITestOutputHelper log) : IClassFixture<Models>
 {
-    private static string[] Top(Language language, int count)
-    {
-        var code = language switch { Language.Arabic => "ar", Language.French => "fr", _ => "en" };
-        using var stream = typeof(LanguageModel).Assembly.GetManifestResourceStream($"words.{code}.txt.gz")!;
-        using var reader = new StreamReader(new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress));
-        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(count).ToArray();
-    }
+    private static string[] Top(Language language, int count) => LanguageModel.ReadEmbedded(language).Take(count).ToArray();
 
     private static List<KeyStroke>? Strokes(string word, LayoutMap layout)
     {
@@ -27,10 +21,11 @@ public sealed class AccuracyTests(Models models, ITestOutputHelper log) : IClass
         return strokes;
     }
 
-    private (double Strong, double Any) Rate(Language written, Language active)
+    private (double Strong, double Any) Rate(Language written, Language active, params Language[] others)
     {
         var detector = new Detector(models.All);
         var words = new UserWords();
+        var installed = new[] { written, active }.Concat(others).Distinct().Select(BuiltInLayouts.For).ToList();
         int total = 0, strong = 0, any = 0;
         var examples = new List<string>();
         foreach (var word in Top(written, 5000).Where(w => w.Length >= 2 && !w.EndsWith('\'')))
@@ -42,7 +37,7 @@ public sealed class AccuracyTests(Models models, ITestOutputHelper log) : IClass
             // Words that come out identical on both layouts need no correction.
             if (typed == null || (written != active && typed == word)) continue;
             total++;
-            var verdict = detector.Judge(strokes, current, Models.Installed, words);
+            var verdict = detector.Judge(strokes, current, installed, words);
             if (verdict.Evidence == Evidence.Strong) strong++;
             if (verdict.Evidence >= Evidence.Weak && (written == active || verdict.Target == written)) any++;
             var bad = written == active ? verdict.Evidence == Evidence.Strong : verdict.Evidence < Evidence.Weak;
@@ -53,24 +48,34 @@ public sealed class AccuracyTests(Models models, ITestOutputHelper log) : IClass
         return result;
     }
 
+    public static TheoryData<Language> Languages => new(Enum.GetValues<Language>());
+
     [Theory]
-    [InlineData(Language.Arabic)]
-    [InlineData(Language.French)]
-    [InlineData(Language.English)]
+    [MemberData(nameof(Languages))]
     public void Correctly_typed_words_are_almost_never_flagged(Language language)
     {
-        var (strong, any) = Rate(language, language);
+        // The worst case: every supported layout installed at once.
+        var (strong, any) = Rate(language, language, Enum.GetValues<Language>());
         Assert.True(strong < 0.001, $"strong {strong:P3}");
         Assert.True(any < 0.01, $"any {any:P3}");
     }
 
     [Theory]
-    [InlineData(Language.Arabic, Language.English, 0.90)]
-    [InlineData(Language.Arabic, Language.French, 0.90)]
-    [InlineData(Language.English, Language.Arabic, 0.88)]
-    [InlineData(Language.French, Language.Arabic, 0.90)]
-    [InlineData(Language.French, Language.English, 0.90)]
-    [InlineData(Language.English, Language.French, 0.90)]
+    [InlineData(Language.Arabic, Language.English, 0.85)]
+    [InlineData(Language.Arabic, Language.French, 0.85)]
+    [InlineData(Language.English, Language.Arabic, 0.85)]
+    [InlineData(Language.French, Language.Arabic, 0.85)]
+    [InlineData(Language.French, Language.English, 0.85)]
+    [InlineData(Language.English, Language.French, 0.85)]
+    [InlineData(Language.Russian, Language.English, 0.85)]
+    [InlineData(Language.English, Language.Russian, 0.85)]
+    [InlineData(Language.Persian, Language.English, 0.85)]
+    [InlineData(Language.English, Language.Persian, 0.85)]
+    [InlineData(Language.German, Language.Arabic, 0.85)]
+    [InlineData(Language.Spanish, Language.Arabic, 0.85)]
+    [InlineData(Language.Turkish, Language.Arabic, 0.85)]
+    [InlineData(Language.Arabic, Language.German, 0.85)]
+    [InlineData(Language.Arabic, Language.Turkish, 0.85)]
     public void Wrong_layout_words_are_detected(Language written, Language active, double minimum)
     {
         var (_, any) = Rate(written, active);

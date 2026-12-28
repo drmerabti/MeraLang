@@ -11,14 +11,16 @@ public sealed record Correction(int Backspaces, string Text, string Original, La
 /// <summary>Follows what is being typed and decides when to correct. Not thread-safe.</summary>
 public sealed class TypingSession
 {
-    private const int MaxPending = 3;
+    // How far back a sentence is remembered.
+    private const int MaxSentence = 40;
     private const int MaxWordLength = 40;
 
     private sealed record Word(KeyStroke[] Strokes, string Typed, Verdict Verdict);
 
     private readonly Detector _detector;
     private readonly List<KeyStroke> _word = [];
-    private readonly List<Word> _pending = [];
+    // The words of the current sentence as typed, each followed by one space on screen.
+    private readonly List<Word> _sentence = [];
     private Language _language;
     private bool _overflow;
     private Correction? _last;
@@ -34,7 +36,7 @@ public sealed class TypingSession
     public void Reset()
     {
         _word.Clear();
-        _pending.Clear();
+        _sentence.Clear();
         _overflow = false;
         _last = null;
     }
@@ -54,7 +56,14 @@ public sealed class TypingSession
     public void Backspace()
     {
         _last = null;
-        if (_word.Count > 0 && !_overflow) _word.RemoveAt(_word.Count - 1);
+        if (_overflow) Reset();
+        else if (_word.Count > 0) _word.RemoveAt(_word.Count - 1);
+        else if (_sentence.Count > 0)
+        {
+            // The space is gone: the previous word is being edited again.
+            _word.AddRange(_sentence[^1].Strokes);
+            _sentence.RemoveAt(_sentence.Count - 1);
+        }
         else Reset();
     }
 
@@ -83,42 +92,73 @@ public sealed class TypingSession
         var verdict = _detector.Judge(strokes, current, installed, Words);
         var word = new Word(strokes, typed, verdict);
         var confirmed = verdict.Evidence == Evidence.Strong ||
-            (verdict.Evidence == Evidence.Weak && _pending.Any(p => p.Verdict.Evidence == Evidence.Weak && p.Verdict.Target == verdict.Target));
+            (verdict.Evidence == Evidence.Weak && _sentence.Any(p => p.Verdict.Evidence == Evidence.Weak && p.Verdict.Target == verdict.Target));
 
-        if (!confirmed)
+        var target = confirmed ? BestTarget(word, current, installed) : null;
+        if (target == null)
         {
-            if (verdict.Evidence == Evidence.None || boundary != Boundary.Space) _pending.Clear();
+            if (boundary != Boundary.Space || EndsSentence(typed)) _sentence.Clear();
             else
             {
-                _pending.Add(word);
-                if (_pending.Count > MaxPending) _pending.RemoveAt(0);
+                _sentence.Add(word);
+                if (_sentence.Count > MaxSentence) _sentence.RemoveAt(0);
             }
             return null;
         }
 
-        var target = installed.FirstOrDefault(l => l.Language == verdict.Target);
-        if (target == null) return null;
-
-        // Take the trailing run of held words that agree with the target.
-        var first = _pending.Count;
-        while (first > 0 && (_pending[first - 1].Verdict.Evidence == Evidence.Neutral || _pending[first - 1].Verdict.Target == verdict.Target))
+        // Go back to the start of the sentence, or to the last word that was meant as typed.
+        var first = _sentence.Count;
+        while (first > 0 && _detector.Belongs(_sentence[first - 1].Strokes, current, target, Words))
             first--;
 
         var original = new StringBuilder();
         var replacement = new StringBuilder();
-        foreach (var held in _pending.Skip(first))
+        foreach (var held in _sentence.Skip(first))
         {
             original.Append(held.Typed).Append(' ');
             replacement.Append(target.Render(held.Strokes) ?? held.Typed).Append(' ');
         }
         original.Append(typed);
         replacement.Append(target.Render(strokes) ?? typed);
-        _pending.Clear();
+        _sentence.Clear();
 
         _last = new Correction(original.Length, replacement.ToString(), original.ToString(), current.Language, target.Language);
         _lastBoundary = boundary;
         _language = target.Language;
         return _last;
+    }
+
+    private static bool EndsSentence(string typed) => typed.Length > 0 && typed[^1] is '.' or '!' or '?' or '؟';
+
+    /// <summary>
+    /// The layout that reads the sentence best. It only differs from the word's own verdict when two
+    /// installed languages share keys, such as Arabic and Persian.
+    /// </summary>
+    private LayoutMap? BestTarget(Word word, LayoutMap current, IReadOnlyList<LayoutMap> installed)
+    {
+        var chosen = installed.FirstOrDefault(l => l.Language == word.Verdict.Target);
+        if (chosen == null) return null;
+        var typed = current.Render(word.Strokes);
+        var best = Total(chosen);
+        foreach (var layout in installed)
+        {
+            // A rival must turn this very word into another real word.
+            if (layout.Language == current.Language || layout == chosen || layout.Render(word.Strokes) == typed ||
+                _detector.Weight(word.Strokes, layout) <= 0) continue;
+            var total = Total(layout);
+            if (total > best) (chosen, best) = (layout, total);
+        }
+        return chosen;
+
+        // Only the earlier words that would be converted along with this one count.
+        double Total(LayoutMap layout)
+        {
+            var total = _detector.Weight(word.Strokes, layout);
+            for (var i = _sentence.Count - 1; i >= 0 && _detector.Belongs(_sentence[i].Strokes, current, layout, Words); i--)
+                if (layout.Render(_sentence[i].Strokes) != _sentence[i].Typed)
+                    total += _detector.Weight(_sentence[i].Strokes, layout);
+            return total;
+        }
     }
 
     /// <summary>
@@ -133,7 +173,7 @@ public sealed class TypingSession
         foreach (var word in last.Original.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             Words.Never(word);
-            Words.Never(Detector.Core(word));
+            Words.Never(Detector.Core(word, last.From));
         }
         _language = last.From;
         return new Correction(last.Text.Length + 1, last.Original + " ", last.Text + " ", last.To, last.From);

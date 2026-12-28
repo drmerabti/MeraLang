@@ -39,6 +39,11 @@ internal static class SelfTest
                 [Language.Arabic] = Native.LoadKeyboardLayoutW("00000401", 0),
                 [Language.French] = Native.LoadKeyboardLayoutW("0000040C", 0),
                 [Language.English] = Native.LoadKeyboardLayoutW("00000409", 0),
+                [Language.Spanish] = Native.LoadKeyboardLayoutW("0000040A", 0),
+                [Language.German] = Native.LoadKeyboardLayoutW("00000407", 0),
+                [Language.Turkish] = Native.LoadKeyboardLayoutW("0000041F", 0),
+                [Language.Russian] = Native.LoadKeyboardLayoutW("00000419", 0),
+                [Language.Persian] = Native.LoadKeyboardLayoutW("00000429", 0),
             };
             foreach (var (language, handle) in handles)
             {
@@ -101,6 +106,14 @@ internal static class SelfTest
         var corrected = box.Text == "السلام عليكم ";
         check(corrected, $"wrong-layout Arabic is corrected (got '{box.Text}')");
         if (!corrected) check(false, "trace: " + string.Join(" | ", engine.Log));
+
+        // "fsl hggi hgvplk hgvpdl " — the whole sentence must be fixed from its first word.
+        box.Clear();
+        ActivateKeyboardLayout(english, 0);
+        await Task.Delay(1000);
+        await Press([0x21, 0x1F, 0x26, 0x39, 0x23, 0x22, 0x22, 0x17, 0x39, 0x23, 0x22, 0x2F, 0x19, 0x26, 0x25, 0x39,
+            0x23, 0x22, 0x2F, 0x19, 0x20, 0x26, 0x39]);
+        check(box.Text == "بسم الله الرحمن الرحيم ", $"the whole sentence is corrected (got '{box.Text}')");
 
         box.Clear();
         ActivateKeyboardLayout(english, 0);

@@ -9,11 +9,21 @@ import pathlib
 import re
 import sys
 
+ARABIC_SCRIPT = "\u0621-\u063A\u0641-\u0652"
+
 LANGS = {
-    "ar": (re.compile(r"[\u0621-\u063A\u0641-\u0652]+"), 250_000, 5),
-    "fr": (re.compile(r"[a-zàâæçéèêëîïôœùûüÿ]+(?:['-][a-zàâæçéèêëîïôœùûüÿ]+)*'?"), 130_000, 5),
+    "ar": (re.compile(f"[{ARABIC_SCRIPT}]+"), 200_000, 5),
+    "fa": (re.compile(f"[{ARABIC_SCRIPT}\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200C]+"), 100_000, 5),
+    "fr": (re.compile(r"[a-zàâæçéèêëîïôœùûüÿ]+(?:['-][a-zàâæçéèêëîïôœùûüÿ]+)*'?"), 120_000, 5),
     "en": (re.compile(r"[a-z]+(?:['-][a-z]+)*"), 100_000, 5),
+    "es": (re.compile(r"[a-záéíóúüñ]+"), 120_000, 5),
+    "de": (re.compile(r"[a-zäöüß]+"), 130_000, 5),
+    "tr": (re.compile(r"[a-zçğıöşüâîû]+"), 180_000, 5),
+    "ru": (re.compile(r"[а-я]+(?:-[а-я]+)*"), 180_000, 5),
 }
+
+# The same folding as LanguageModel.Fold, so that lookups match.
+FOLD = {"fa": str.maketrans("\u064A\u0643", "\u06CC\u06A9"), "ru": str.maketrans("ё", "е")}
 
 
 def main(source: pathlib.Path, target: pathlib.Path) -> None:
@@ -22,6 +32,7 @@ def main(source: pathlib.Path, target: pathlib.Path) -> None:
         with open(source / f"{lang}.txt", encoding="utf-8") as handle:
             for line in handle:
                 word, _, count = line.strip().rpartition(" ")
+                word = word.translate(FOLD.get(lang, {}))
                 if not word or int(count) < min_count:
                     continue
                 if word in seen or not pattern.fullmatch(word):

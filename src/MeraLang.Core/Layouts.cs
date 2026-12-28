@@ -2,7 +2,7 @@ using System.Text;
 
 namespace MeraLang.Core;
 
-public enum Language { Arabic, French, English }
+public enum Language { Arabic, French, English, Spanish, German, Turkish, Russian, Persian }
 
 /// <summary>One physical key press, independent of the active layout.</summary>
 public readonly record struct KeyStroke(ushort ScanCode, bool Shift = false, bool AltGr = false, bool Caps = false);

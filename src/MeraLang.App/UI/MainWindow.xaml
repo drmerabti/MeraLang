@@ -120,10 +120,20 @@
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Label}" Text="{ui:T layouts}"/>
-                            <TextBlock x:Name="LayoutList" Style="{StaticResource Hint}"/>
-                            <TextBlock x:Name="LayoutWarning" Style="{StaticResource Hint}" Text="{ui:T layouts_warning}"/>
+                            <TextBlock Style="{StaticResource Label}" Text="{ui:T typing_languages}"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="{ui:T typing_languages_hint}"/>
+                            <StackPanel x:Name="LanguageList" Margin="0,8,0,0"/>
+                            <TextBlock x:Name="LayoutWarning" Style="{StaticResource Hint}" Margin="0,8,0,0" Text="{ui:T layouts_warning}"/>
                         </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{ui:T reset}" Click="OnResetStatistics"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{ui:T statistics}"/>
+                                <TextBlock x:Name="StatisticsText" Style="{StaticResource Hint}"/>
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
                 </StackPanel>
 
@@ -153,6 +163,12 @@
                             <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T skip_terminals}"/>
                         </DockPanel>
                     </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button x:Name="ToggleButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
+                            <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T toggle_key}"/>
+                        </DockPanel>
+                    </Border>
                 </StackPanel>
 
                 <StackPanel x:Name="PagePro">
@@ -168,12 +184,6 @@
                             <DockPanel>
                                 <Button x:Name="ConvertButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
                                 <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T convert_key}"/>
-                            </DockPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}">
-                            <DockPanel>
-                                <Button x:Name="ToggleButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
-                                <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T toggle_key}"/>
                             </DockPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
@@ -194,15 +204,6 @@
                                 <TextBlock Style="{StaticResource Label}" Text="{ui:T always_words}"/>
                                 <TextBox x:Name="AlwaysBox" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
                             </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{ui:T reset}" Click="OnResetStatistics"/>
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource Label}" Text="{ui:T statistics}"/>
-                                    <TextBlock x:Name="StatisticsText" Style="{StaticResource Hint}"/>
-                                </StackPanel>
-                            </DockPanel>
                         </Border>
                     </StackPanel>
                 </StackPanel>

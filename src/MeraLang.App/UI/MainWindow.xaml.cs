@@ -64,15 +64,39 @@ public partial class MainWindow : Window
         NeverBox.Text = string.Join(Environment.NewLine, settings.NeverWords);
         AlwaysBox.Text = string.Join(Environment.NewLine, settings.AlwaysWords);
 
-        var layouts = Layouts.Installed();
-        LayoutList.Text = string.Join("  •  ", layouts.Select(l => Loc.Instance["lang_" + l.Map.Language]));
-        LayoutWarning.Visibility = layouts.Count < 2 ? Visibility.Visible : Visibility.Collapsed;
+        var installed = Layouts.Installed().Select(l => l.Map.Language).Order().ToList();
+        LanguageList.Children.Clear();
+        foreach (var language in installed) LanguageList.Children.Add(LanguageRow(language));
+        LayoutWarning.Visibility = installed.Count(l => !settings.DisabledLanguages.Contains(l)) < 2
+            ? Visibility.Visible : Visibility.Collapsed;
         RefreshStatistics();
         _refreshing = false;
     }
 
+    private DockPanel LanguageRow(Language language)
+    {
+        var name = Loc.Instance["lang_" + language];
+        var toggle = new CheckBox
+        {
+            Style = (Style)FindResource("Switch"),
+            IsChecked = !Settings.DisabledLanguages.Contains(language),
+        };
+        System.Windows.Automation.AutomationProperties.SetName(toggle, name);
+        toggle.Click += (_, _) => _app?.Change(s =>
+        {
+            s.DisabledLanguages.Remove(language);
+            if (toggle.IsChecked != true) s.DisabledLanguages.Add(language);
+        });
+        var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+        DockPanel.SetDock(toggle, Dock.Right);
+        row.Children.Add(toggle);
+        row.Children.Add(new TextBlock { Style = (Style)FindResource("Label"), Text = name });
+        return row;
+    }
+
     internal void RefreshStatistics() => StatisticsText.Text = string.Join("  •  ",
-        Enum.GetValues<Language>().Select(l => $"{Loc.Instance["lang_" + l]}: {Settings.Statistics.GetValueOrDefault(l.ToString())}"));
+        Enum.GetValues<Language>().Where(l => Settings.Statistics.ContainsKey(l.ToString()))
+            .Select(l => $"{Loc.Instance["lang_" + l]}: {Settings.Statistics[l.ToString()]}"));
 
     private void OnNavigate(object sender, SelectionChangedEventArgs e)
     {

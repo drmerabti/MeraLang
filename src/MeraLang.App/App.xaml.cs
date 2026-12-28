@@ -57,7 +57,7 @@ public partial class App : Application
         Engine = new InputEngine(Settings.Clone(), IsPro);
         Engine.Corrected += language => Dispatcher.BeginInvoke(() => Count(language));
         Engine.ToggleRequested += () => Dispatcher.BeginInvoke(() => Change(s => s.Enabled = !s.Enabled));
-        Engine.ConvertRequested += () => Dispatcher.BeginInvoke(async () => await SelectionService.ConvertAsync(Engine));
+        Engine.ConvertRequested += () => Dispatcher.BeginInvoke(async () => await SelectionService.ConvertAsync(Engine, Settings.DisabledLanguages));
 
         _tray = new TrayIcon { BuildMenu = BuildTrayMenu };
         _tray.Open += ShowSettings;

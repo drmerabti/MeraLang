@@ -1,10 +1,10 @@
 # MeraLang
 
-Fixes text typed in the wrong keyboard layout (Arabic, French AZERTY, English QWERTY) and switches the
-layout. A small Windows tray app (C#, WPF, .NET 10) for Windows 10 1809+ and Windows 11.
+Fixes text typed in the wrong keyboard layout (Arabic, English, French, Spanish, German, Turkish,
+Russian, Persian) and switches the layout. Only layouts installed in Windows are used. A small Windows tray app (C#, WPF, .NET 10) for Windows 10 1809+ and Windows 11.
 Offline; typed text is never saved or sent.
 
-> برنامج صغير لويندوز يصحّح النص المكتوب بلغة لوحة مفاتيح خاطئة (عربية، فرنسية، إنجليزية) ويبدّل
+> برنامج صغير لويندوز يصحّح النص المكتوب بلغة لوحة مفاتيح خاطئة (عربية، إنجليزية، فرنسية، إسبانية، ألمانية، تركية، روسية، فارسية) ويبدّل
 > اللغة تلقائياً. يعمل دون اتصال ولا يحفظ ما تكتبه.
 
 ## Downloads
@@ -31,9 +31,10 @@ Pushing a tag such as `v1.0.0` also creates a draft GitHub release with the two 
 
 ## Free and Pro
 
-Free: automatic correction, revert key (`Pause`), switch-only mode, themes, 10 languages.
-Pro (one-time Store add-on): excluded apps, personal dictionary, convert selected text
-(`Ctrl+Shift+F9`), on/off hotkey, statistics.
+Free: everything not listed under Pro (automatic correction, revert key `Pause`, switch-only mode,
+on/off per language, on/off hotkey, statistics, themes, 10 interface languages).
+Pro (one-time Store add-on, about $4.99): per-app rules, personal dictionary, convert selected text
+(`Ctrl+Shift+F9`).
 
 ## Limits
 
