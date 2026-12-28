@@ -30,7 +30,7 @@ internal sealed class InputEngine : IDisposable
     private bool _pro;
     private TypingSession? _session;
     private IReadOnlyList<InstalledLayout> _layouts = [];
-    private long _layoutsRead = long.MinValue;
+    private long _layoutsRead;
     private IntPtr _window;
     private bool _windowExcluded;
     private IntPtr _expectedLayout;
@@ -323,7 +323,7 @@ internal sealed class InputEngine : IDisposable
     private InstalledLayout? Focused(out bool excluded)
     {
         var now = Environment.TickCount64;
-        if (now - _layoutsRead > 5000)
+        if (_layouts.Count == 0 || now - _layoutsRead > 5000)
         {
             _layouts = Layouts.Installed();
             _layoutsRead = now;
