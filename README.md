@@ -30,7 +30,8 @@ ticked, or push a tag such as `v1.0.0`, which also creates a draft GitHub releas
 
 ## Free and Pro
 
-Free: everything not listed under Pro (automatic correction, revert key `Pause`, switch-only mode,
+Free: 25 corrections and 25 automatic layout switches per day, reset at midnight; a reverted
+correction is not counted. Unlimited in Pro. Also free: everything not listed under Pro (automatic correction, revert key `Pause`, switch-only mode,
 on/off per language, on/off hotkey, statistics, themes, 10 interface languages).
 Pro (one-time Store add-on, $4.99; set the same price in Partner Center): per-app rules, personal dictionary, convert selected text
 (`Ctrl+Shift+F9`).

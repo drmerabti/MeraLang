@@ -53,5 +53,11 @@
   "no": "Not included",
   "test_purchase": "Test build: nothing will be charged. Simulate buying Pro?",
   "test_reset": "Back to Free (test)",
+  "f_correction": "Wrong-layout detection and correction",
+  "f_autoswitch": "Automatic layout switching",
+  "per_day": "{0} per day",
+  "unlimited": "Unlimited",
+  "today_usage": "Today (Free): corrections {0}, layout switches {1}",
+  "limit_reached": "You reached today's free limit. It resets tomorrow, or get Pro for unlimited use.",
   "tray_exit": "Exit"
 }

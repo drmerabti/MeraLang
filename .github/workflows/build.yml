@@ -56,7 +56,7 @@ jobs:
           MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
           MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
         run: |
-          $version = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "1.1.0" }
+          $version = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "1.2.0" }
           ./packaging/build.ps1 -Version $version
           Get-ChildItem dist | ForEach-Object { Write-Host "::notice::built $($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB" }
 

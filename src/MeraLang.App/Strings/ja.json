@@ -53,5 +53,11 @@
   "no": "なし",
   "test_purchase": "テスト版です。料金はかかりません。Pro の購入を再現しますか？",
   "test_reset": "無料版に戻す（テスト）",
+  "f_correction": "誤入力の検出と修正",
+  "f_autoswitch": "配列の自動切り替え",
+  "per_day": "1 日 {0} 回",
+  "unlimited": "無制限",
+  "today_usage": "本日（無料版）: 修正 {0}、切り替え {1}",
+  "limit_reached": "本日の無料回数を使い切りました。明日リセットされます。Pro なら無制限です。",
   "tray_exit": "終了"
 }

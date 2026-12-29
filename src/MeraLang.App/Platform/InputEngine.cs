@@ -28,6 +28,9 @@ internal sealed class InputEngine : IDisposable
     private uint _threadId;
     private Settings _settings;
     private bool _pro;
+    private readonly DailyQuota _quota;
+    // What the last correction did, so that revert undoes exactly that.
+    private (bool Replaced, bool Switched) _applied;
     private TypingSession? _session;
     private IReadOnlyList<InstalledLayout> _layouts = [];
     // Only installed and enabled languages have their dictionary in memory.
@@ -46,14 +49,17 @@ internal sealed class InputEngine : IDisposable
 
     /// <summary>Raised on the hook thread after a correction, with the target language.</summary>
     public event Action<Language>? Corrected;
+    /// <summary>Raised on the hook thread when the Free edition's daily count changes.</summary>
+    public event Action? UsageChanged;
     public event Action? ToggleRequested;
     public event Action? ConvertRequested;
 
     /// <summary>Self-test only: treat synthetic input from another source as typing.</summary>
     public bool AcceptInjected { get; init; }
 
-    public InputEngine(Settings settings, bool pro)
+    public InputEngine(Settings settings, bool pro, DailyQuota quota)
     {
+        _quota = quota;
         _settings = settings;
         _pro = pro;
         _keyboardProc = OnKeyboard;
@@ -282,7 +288,12 @@ internal sealed class InputEngine : IDisposable
             var undo = session.Revert();
             if (undo != null)
             {
-                Apply(undo, 0);
+                Apply(undo, 0, _applied.Replaced, _applied.Switched);
+                if (!_pro)
+                {
+                    _quota.Refund(_applied.Replaced, _applied.Switched);
+                    UsageChanged?.Invoke();
+                }
                 return Swallow(key);
             }
         }
@@ -311,18 +322,26 @@ internal sealed class InputEngine : IDisposable
         if (vk is Native.VK_SPACE or Native.VK_RETURN or Native.VK_TAB)
         {
             var boundary = vk == Native.VK_SPACE ? Boundary.Space : vk == Native.VK_TAB ? Boundary.Tab : Boundary.Enter;
+            var allowed = _pro ? (Replace: !_settings.SwitchOnly, Switch: true) : _quota.Allowance(_settings.SwitchOnly);
+            if (!allowed.Replace && !allowed.Switch)
+            {
+                // Today's free uses are spent.
+                session.Reset();
+                return false;
+            }
             var correction = session.End(boundary, layout.Map, ActiveMaps());
             Trace(correction == null ? "no correction" : $"correction -{correction.Backspaces} '{correction.Text}'");
             if (correction == null) return false;
-            Corrected?.Invoke(correction.To);
-            if (_settings.SwitchOnly)
+            _applied = allowed;
+            Apply(correction, vk, allowed.Replace, allowed.Switch);
+            if (!_pro)
             {
-                // The text stays; only the layout changes, so the boundary goes through untouched.
-                SwitchTo(correction.To);
-                return false;
+                _quota.Use(allowed.Replace, allowed.Switch);
+                UsageChanged?.Invoke();
             }
-            Apply(correction, vk);
-            return Swallow(key);
+            Corrected?.Invoke(correction.To);
+            // When the text stays, the boundary key goes through untouched.
+            return allowed.Replace && Swallow(key);
         }
 
         var extended = (key.flags & Native.LLKHF_EXTENDED) != 0;
@@ -341,11 +360,10 @@ internal sealed class InputEngine : IDisposable
         return true;
     }
 
-    private void Apply(Correction correction, int boundaryKey)
+    private void Apply(Correction correction, int boundaryKey, bool replace, bool switchLayout)
     {
-        // In switch-only mode the text was never changed, so reverting only switches back.
-        if (!_settings.SwitchOnly) Injector.Replace(correction.Backspaces, correction.Text, boundaryKey);
-        SwitchTo(correction.To);
+        if (replace) Injector.Replace(correction.Backspaces, correction.Text, boundaryKey);
+        if (switchLayout) SwitchTo(correction.To);
     }
 
     private void SwitchTo(Language language)
@@ -410,8 +428,12 @@ internal sealed class InputEngine : IDisposable
         }
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         Native.PostThreadMessageW(_threadId, Native.WM_QUIT, IntPtr.Zero, IntPtr.Zero);
         _thread.Join(2000);
         _guard.Dispose();

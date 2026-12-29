@@ -53,5 +53,11 @@
   "no": "不包含",
   "test_purchase": "测试版本：不会扣费。模拟购买 Pro？",
   "test_reset": "恢复为免费版（测试）",
+  "f_correction": "检测并纠正错误输入",
+  "f_autoswitch": "自动切换键盘布局",
+  "per_day": "每天 {0} 次",
+  "unlimited": "无限制",
+  "today_usage": "今天（免费版）：纠正 {0}，切换 {1}",
+  "limit_reached": "今日免费次数已用完。明天重置，或获取 Pro 无限使用。",
   "tray_exit": "退出"
 }

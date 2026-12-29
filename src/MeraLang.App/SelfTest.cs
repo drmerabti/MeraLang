@@ -99,7 +99,7 @@ internal static class SelfTest
         SetForegroundWindow(new WindowInteropHelper(window).Handle);
         box.Focus();
 
-        using var engine = new InputEngine(new Settings(), pro: false) { AcceptInjected = true };
+        using var engine = new InputEngine(new Settings(), pro: false, new DailyQuota()) { AcceptInjected = true };
         for (var i = 0; i < 100 && !engine.Ready; i++) await Task.Delay(100);
         check(engine.Ready, "dictionaries load");
 
@@ -127,6 +127,18 @@ internal static class SelfTest
         var before = box.Text;
         await Press([0x45], Native.VK_PAUSE);
         check(before == "السلام " && box.Text == "hgsghl ", $"Pause reverts (got '{before}' then '{box.Text}')");
+
+        // Free edition with today's uses spent: nothing is corrected.
+        var spent = new DailyQuota();
+        for (var i = 0; i < DailyQuota.Limit; i++) spent.Use(true, true);
+        engine.Dispose();
+        using var limited = new InputEngine(new Settings(), pro: false, spent) { AcceptInjected = true };
+        for (var i = 0; i < 100 && !limited.Ready; i++) await Task.Delay(100);
+        box.Clear();
+        ActivateKeyboardLayout(english, 0);
+        await Task.Delay(1000);
+        await Press(sentence);
+        check(box.Text == "hgsghl ugd;l ", $"the daily limit stops correction (got '{box.Text}')");
         window.Close();
     }
 

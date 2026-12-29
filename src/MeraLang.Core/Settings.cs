@@ -30,6 +30,10 @@ public sealed class Settings
     /// <summary>Test build only: the simulated Pro purchase.</summary>
     public bool TestPro { get; set; }
 
+    /// <summary>Free edition: today's use, and the day the limit window was last shown.</summary>
+    public DailyUsage Usage { get; set; } = new();
+    public string LimitNoticeDay { get; set; } = "";
+
     // Pro
     public List<string> ExcludedApps { get; set; } = [];
     public List<string> NeverWords { get; set; } = [];
@@ -51,6 +55,8 @@ public sealed class Settings
             loaded.RevertKey ??= new Hotkey(0x13);
             loaded.ConvertKey ??= Hotkey.None;
             loaded.ToggleKey ??= Hotkey.None;
+            loaded.Usage ??= new DailyUsage();
+            loaded.LimitNoticeDay ??= "";
             loaded.DisabledLanguages ??= [];
             loaded.ExcludedApps ??= [];
             loaded.NeverWords ??= [];

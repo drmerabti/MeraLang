@@ -2,17 +2,22 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MeraLang.App.Platform;
+using MeraLang.Core;
 
 namespace MeraLang.App.UI;
 
 /// <summary>What Free and Pro include, and the purchase button.</summary>
 public partial class ProWindow : Window
 {
-    private static readonly (string Key, bool Free)[] Features =
+    // Limited: counted per day in Free, unlimited in Pro.
+    private enum Free { Yes, No, Limited }
+
+    private static readonly (string Key, Free Free)[] Features =
     [
-        ("enabled", true), ("revert_key", true), ("switch_only", true), ("f_languages", true),
-        ("toggle_key", true), ("statistics", true), ("f_interface", true),
-        ("excluded_apps", false), ("f_dictionary", false), ("convert_key", false),
+        ("f_correction", Free.Limited), ("f_autoswitch", Free.Limited),
+        ("revert_key", Free.Yes), ("switch_only", Free.Yes), ("f_languages", Free.Yes),
+        ("toggle_key", Free.Yes), ("statistics", Free.Yes), ("f_interface", Free.Yes),
+        ("excluded_apps", Free.No), ("f_dictionary", Free.No), ("convert_key", Free.No),
     ];
 
     private readonly App? _app;
@@ -21,12 +26,13 @@ public partial class ProWindow : Window
     {
     }
 
-    internal ProWindow(App? app)
+    internal ProWindow(App? app, bool limitReached = false)
     {
         _app = app;
         InitializeComponent();
         Title = $"{AppEnvironment.Name} Pro";
         FlowDirection = Loc.Instance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        if (limitReached) LimitText.Visibility = Visibility.Visible;
         BuildTable();
         Refresh();
     }
@@ -42,6 +48,7 @@ public partial class ProWindow : Window
         BuyButton.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
         Note.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
         Active.Visibility = pro ? Visibility.Visible : Visibility.Collapsed;
+        if (pro) LimitText.Visibility = Visibility.Collapsed;
     }
 
     private void BuildTable()
@@ -51,7 +58,10 @@ public partial class ProWindow : Window
         {
             var name = new TextBlock { Text = Loc.Instance[key], TextWrapping = TextWrapping.Wrap };
             name.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
-            AddRow(name, Mark(free), Mark(true));
+            if (free == Free.Limited)
+                AddRow(name, Cell(string.Format(Loc.Instance["per_day"], DailyQuota.Limit)), Cell(Loc.Instance["unlimited"]));
+            else
+                AddRow(name, Mark(free == Free.Yes), Mark(true));
         }
     }
 
@@ -71,7 +81,14 @@ public partial class ProWindow : Window
 
     private static TextBlock Header(string text)
     {
-        var block = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+        var block = Cell(text);
+        block.FontWeight = FontWeights.SemiBold;
+        return block;
+    }
+
+    private static TextBlock Cell(string text)
+    {
+        var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
         block.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
         return block;
     }
@@ -90,6 +107,8 @@ public partial class ProWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(block, Loc.Instance[included ? "yes" : "no"]);
         return block;
     }
+
+    private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     private async void OnBuy(object sender, RoutedEventArgs e)
     {

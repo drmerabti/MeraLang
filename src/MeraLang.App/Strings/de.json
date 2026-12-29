@@ -53,5 +53,11 @@
   "no": "Nicht enthalten",
   "test_purchase": "Testversion: Es wird nichts berechnet. Kauf von Pro simulieren?",
   "test_reset": "Zurück zu Kostenlos (Test)",
+  "f_correction": "Erkennen und korrigieren",
+  "f_autoswitch": "Automatischer Layoutwechsel",
+  "per_day": "{0} pro Tag",
+  "unlimited": "Unbegrenzt",
+  "today_usage": "Heute (Kostenlos): Korrekturen {0}, Wechsel {1}",
+  "limit_reached": "Das heutige Gratislimit ist erreicht. Morgen geht es weiter, oder holen Sie Pro ohne Limit.",
   "tray_exit": "Beenden"
 }

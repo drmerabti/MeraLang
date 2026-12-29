@@ -13,13 +13,16 @@
             </Border>
         </StackPanel>
 
+        <TextBlock x:Name="LimitText" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{ui:T limit_reached}"/>
+
         <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderThickness="1"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" CornerRadius="4" Padding="16,8">
             <Grid x:Name="Table">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition/>
-                    <ColumnDefinition Width="90"/>
-                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="110"/>
                 </Grid.ColumnDefinitions>
             </Grid>
         </Border>
@@ -28,7 +31,7 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{ui:T pro_info}"/>
 
         <DockPanel Margin="0,16,0,0" LastChildFill="False">
-            <Button DockPanel.Dock="Right" Content="{ui:T close}" IsCancel="True" MinWidth="96"/>
+            <Button DockPanel.Dock="Right" Content="{ui:T close}" IsCancel="True" MinWidth="96" Click="OnClose"/>
             <Button x:Name="BuyButton" DockPanel.Dock="Left" Style="{DynamicResource AccentButtonStyle}" MinWidth="160" Click="OnBuy"/>
             <StackPanel x:Name="Active" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE73E;" Foreground="#2E9E44" VerticalAlignment="Center"/>

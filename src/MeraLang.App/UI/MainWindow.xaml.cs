@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         LayoutWarning.Visibility = installed.Count(l => !settings.DisabledLanguages.Contains(l)) < 2
             ? Visibility.Visible : Visibility.Collapsed;
         RefreshStatistics();
+        RefreshUsage();
         _refreshing = false;
     }
 
@@ -98,6 +99,16 @@ public partial class MainWindow : Window
         row.Children.Add(toggle);
         row.Children.Add(new TextBlock { Style = (Style)FindResource("Label"), Text = name });
         return row;
+    }
+
+    internal void RefreshUsage()
+    {
+        var usage = (_app?.Quota ?? new DailyQuota()).Snapshot();
+        UsageCard.Visibility = _app?.IsPro == true ? Visibility.Collapsed : Visibility.Visible;
+        UsageText.Text = string.Format(Loc.Instance["today_usage"],
+            $"\u200E{Math.Min(usage.Corrections, DailyQuota.Limit)}/{DailyQuota.Limit}",
+            $"\u200E{Math.Min(usage.Switches, DailyQuota.Limit)}/{DailyQuota.Limit}");
+        RefreshStatistics();
     }
 
     internal void RefreshStatistics() => StatisticsText.Text = string.Join("  •  ",

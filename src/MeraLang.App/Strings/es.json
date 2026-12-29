@@ -53,5 +53,11 @@
   "no": "No incluido",
   "test_purchase": "Versión de prueba: no se cobra nada. ¿Simular la compra de Pro?",
   "test_reset": "Volver a Gratis (prueba)",
+  "f_correction": "Detección y corrección",
+  "f_autoswitch": "Cambio automático de teclado",
+  "per_day": "{0} al día",
+  "unlimited": "Ilimitado",
+  "today_usage": "Hoy (Gratis): correcciones {0}, cambios {1}",
+  "limit_reached": "Alcanzó el límite gratuito de hoy. Se renueva mañana, u obtenga Pro sin límites.",
   "tray_exit": "Salir"
 }

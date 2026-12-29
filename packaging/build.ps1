@@ -1,6 +1,6 @@
 # Builds dist/: the EXE installer, the test installer and the .msixbundle.
 # Needs Windows, the .NET 10 SDK, the Windows SDK and Inno Setup 6.3+.
-param([string]$Version = "1.1.0")
+param([string]$Version = "1.2.0")
 
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true

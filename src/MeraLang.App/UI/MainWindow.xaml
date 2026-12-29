@@ -111,6 +111,9 @@
             <Grid>
                 <StackPanel x:Name="PageGeneral">
                     <TextBlock Style="{StaticResource PageTitle}" Text="{ui:T nav_general}"/>
+                    <Border x:Name="UsageCard" Style="{StaticResource Card}">
+                        <TextBlock x:Name="UsageText" Style="{StaticResource Label}"/>
+                    </Border>
                     <Border Style="{StaticResource Card}">
                         <DockPanel>
                             <CheckBox x:Name="EnabledSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnOption" AutomationProperties.Name="{ui:T enabled}"/>

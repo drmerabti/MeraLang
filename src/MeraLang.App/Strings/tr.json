@@ -53,5 +53,11 @@
   "no": "Yok",
   "test_purchase": "Test sürümü: ücret alınmaz. Pro satın alımı taklit edilsin mi?",
   "test_reset": "Ücretsize dön (test)",
+  "f_correction": "Algılama ve düzeltme",
+  "f_autoswitch": "Otomatik düzen değiştirme",
+  "per_day": "günde {0}",
+  "unlimited": "Sınırsız",
+  "today_usage": "Bugün (Ücretsiz): düzeltme {0}, geçiş {1}",
+  "limit_reached": "Bugünkü ücretsiz sınıra ulaştınız. Yarın yenilenir ya da sınırsız Pro alın.",
   "tray_exit": "Çıkış"
 }

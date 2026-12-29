@@ -18,6 +18,8 @@ public partial class App : Application
     internal Settings Settings { get; private set; } = new();
     internal InputEngine? Engine { get; private set; }
     internal bool IsPro { get; private set; }
+    internal DailyQuota Quota { get; private set; } = new();
+    private ProWindow? _limitWindow;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -48,13 +50,15 @@ public partial class App : Application
 
         var firstRun = !System.IO.File.Exists(AppEnvironment.SettingsPath);
         Settings = Settings.Load(AppEnvironment.SettingsPath);
+        Quota = new DailyQuota(Settings.Usage);
         Loc.Instance.Use(Settings.UiLanguage);
         ApplyTheme();
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _saveTimer.Tick += (_, _) => Save();
 
-        Engine = new InputEngine(Settings.Clone(), IsPro);
+        Engine = new InputEngine(Settings.Clone(), IsPro, Quota);
+        Engine.UsageChanged += () => Dispatcher.BeginInvoke(OnUsageChanged);
         Engine.Corrected += language => Dispatcher.BeginInvoke(() => Count(language));
         Engine.ToggleRequested += () => Dispatcher.BeginInvoke(() => Change(s => s.Enabled = !s.Enabled));
         Engine.ConvertRequested += () => Dispatcher.BeginInvoke(async () => await SelectionService.ConvertAsync(Engine, Settings.DisabledLanguages));
@@ -108,7 +112,13 @@ public partial class App : Application
     /// <summary>Test build only: forget the pretend purchase.</summary>
     internal void BackToFree()
     {
-        Change(s => s.TestPro = false);
+        // Start the whole free journey again, including the daily limit.
+        Quota.Reset();
+        Change(s =>
+        {
+            s.TestPro = false;
+            s.LimitNoticeDay = "";
+        });
         SetPro(false);
     }
 
@@ -152,9 +162,31 @@ public partial class App : Application
         _saveTimer?.Start();
     }
 
+    private void OnUsageChanged()
+    {
+        _window?.RefreshUsage();
+        _saveTimer?.Start();
+        if (IsPro || !Quota.LimitReached || Settings.LimitNoticeDay == Quota.Today) return;
+
+        // Once a day, and without taking the keyboard away from what is being typed.
+        Settings.LimitNoticeDay = Quota.Today;
+        Save();
+        if (_limitWindow != null) return;
+        _limitWindow = new ProWindow(this, limitReached: true)
+        {
+            ShowActivated = false,
+            ShowInTaskbar = true,
+            Topmost = true,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+        };
+        _limitWindow.Closed += (_, _) => _limitWindow = null;
+        _limitWindow.Show();
+    }
+
     private void Save()
     {
         _saveTimer?.Stop();
+        Settings.Usage = Quota.Snapshot();
         try
         {
             Settings.Save(AppEnvironment.SettingsPath);
