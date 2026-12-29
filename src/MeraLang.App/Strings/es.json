@@ -42,5 +42,16 @@
   "none": "Ninguna",
   "tray_paused": "En pausa",
   "tray_settings": "Configuración",
+  "pro_active": "Pro activo",
+  "pro_locked": "Esta función es de Pro",
+  "col_free": "Gratis",
+  "f_languages": "8 idiomas de escritura",
+  "f_interface": "Claro y oscuro, 10 idiomas de interfaz",
+  "f_dictionary": "Diccionario personal",
+  "close": "Cerrar",
+  "yes": "Incluido",
+  "no": "No incluido",
+  "test_purchase": "Versión de prueba: no se cobra nada. ¿Simular la compra de Pro?",
+  "test_reset": "Volver a Gratis (prueba)",
   "tray_exit": "Salir"
 }

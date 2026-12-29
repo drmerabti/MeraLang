@@ -25,6 +25,11 @@ public sealed class Settings
     public Hotkey ToggleKey { get; set; } = Hotkey.None;
     public Dictionary<string, int> Statistics { get; set; } = [];
 
+    /// <summary>Start with Windows is switched on once; afterwards the user's choice stands.</summary>
+    public bool StartupApplied { get; set; }
+    /// <summary>Test build only: the simulated Pro purchase.</summary>
+    public bool TestPro { get; set; }
+
     // Pro
     public List<string> ExcludedApps { get; set; } = [];
     public List<string> NeverWords { get; set; } = [];

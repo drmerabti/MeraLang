@@ -42,5 +42,16 @@
   "none": "None",
   "tray_paused": "Paused",
   "tray_settings": "Settings",
+  "pro_active": "Pro active",
+  "pro_locked": "This feature is part of Pro",
+  "col_free": "Free",
+  "f_languages": "8 typing languages",
+  "f_interface": "Light and dark, 10 interface languages",
+  "f_dictionary": "Personal dictionary",
+  "close": "Close",
+  "yes": "Included",
+  "no": "Not included",
+  "test_purchase": "Test build: nothing will be charged. Simulate buying Pro?",
+  "test_reset": "Back to Free (test)",
   "tray_exit": "Exit"
 }

@@ -54,11 +54,18 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\MeraLang.exe"; Tasks: desktop
 [Registry]
 ; The app writes this value itself; only remove it on uninstall.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#RunValue}"; Flags: dontcreatekey uninsdeletevalue
+; Start with Windows is on from the first installation; an upgrade keeps the user's choice.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#RunValue}"; ValueData: """{app}\MeraLang.exe"" --tray"; Flags: uninsdeletevalue; Check: FreshInstall
 
 [Run]
 Filename: "{app}\MeraLang.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function FreshInstall: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{userappdata}\{#RunValue}\settings.json'));
+end;
+
 function UseX64: Boolean;
 begin
   Result := IsX64Compatible and not IsArm64;

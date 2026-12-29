@@ -42,5 +42,16 @@
   "none": "无",
   "tray_paused": "已暂停",
   "tray_settings": "设置",
+  "pro_active": "Pro 已启用",
+  "pro_locked": "此功能属于 Pro",
+  "col_free": "免费",
+  "f_languages": "8 种输入语言",
+  "f_interface": "浅色和深色，10 种界面语言",
+  "f_dictionary": "个人词典",
+  "close": "关闭",
+  "yes": "包含",
+  "no": "不包含",
+  "test_purchase": "测试版本：不会扣费。模拟购买 Pro？",
+  "test_reset": "恢复为免费版（测试）",
   "tray_exit": "退出"
 }

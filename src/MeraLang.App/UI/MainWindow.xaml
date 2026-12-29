@@ -77,18 +77,33 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Button x:Name="Globe" Grid.Column="1" HorizontalAlignment="Right" Margin="0,12,24,0" Click="OnGlobe"
-                ToolTip="{ui:T language}" AutomationProperties.Name="{ui:T language}">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE774;"/>
-        </Button>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,24,0">
+            <Button x:Name="ProButton" Margin="0,0,8,0" Click="OnShowPro" AutomationProperties.Name="Pro">
+                <StackPanel Orientation="Horizontal">
+                    <Border Background="#F2C14E" CornerRadius="3" Padding="5,0">
+                        <TextBlock Text="PRO" FontSize="11" FontWeight="Bold" Foreground="#3B2A00" FlowDirection="LeftToRight"/>
+                    </Border>
+                    <TextBlock x:Name="ProButtonText" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="Globe" Click="OnGlobe" ToolTip="{ui:T language}" AutomationProperties.Name="{ui:T language}">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="&#xE774;"/>
+            </Button>
+        </StackPanel>
 
         <ListBox x:Name="Nav" Grid.RowSpan="2" Margin="8,56,0,8" Background="Transparent" BorderThickness="0"
                  SelectionChanged="OnNavigate">
             <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_general}"/></ListBoxItem>
             <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_correction}"/></ListBoxItem>
-            <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_pro}"/></ListBoxItem>
+            <ListBoxItem Padding="12,8">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{ui:T nav_pro}"/>
+                    <TextBlock x:Name="NavLock" Margin="8,2,0,0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE72E;"/>
+                </StackPanel>
+            </ListBoxItem>
             <ListBoxItem Padding="12,8"><TextBlock Text="{ui:T nav_about}"/></ListBoxItem>
         </ListBox>
 
@@ -175,37 +190,47 @@
                     <TextBlock Style="{StaticResource PageTitle}" Text="{ui:T nav_pro}"/>
                     <Border x:Name="Upsell" Style="{StaticResource Card}">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Content="{ui:T pro_buy}" Click="OnBuy"/>
+                            <Button x:Name="UpsellButton" DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Click="OnShowPro"/>
                             <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T pro_info}"/>
                         </DockPanel>
                     </Border>
+                    <Grid>
                     <StackPanel x:Name="ProOptions">
                         <Border Style="{StaticResource Card}">
                             <DockPanel>
                                 <Button x:Name="ConvertButton" DockPanel.Dock="Right" MinWidth="170" Click="OnHotkey"/>
-                                <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="{ui:T convert_key}"/>
+                                <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Tag, ElementName=ProOptions, Mode=OneWay}"/><Run Text="{Binding [convert_key], Source={x:Static ui:Loc.Instance}, Mode=OneWay}"/></TextBlock>
                             </DockPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Label}" Text="{ui:T excluded_apps}"/>
+                                <TextBlock Style="{StaticResource Label}"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Tag, ElementName=ProOptions, Mode=OneWay}"/><Run Text="{Binding [excluded_apps], Source={x:Static ui:Loc.Instance}, Mode=OneWay}"/></TextBlock>
                                 <TextBlock Style="{StaticResource Hint}" Text="{ui:T excluded_hint}"/>
                                 <TextBox x:Name="ExcludedBox" FlowDirection="LeftToRight" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Label}" Text="{ui:T never_words}"/>
+                                <TextBlock Style="{StaticResource Label}"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Tag, ElementName=ProOptions, Mode=OneWay}"/><Run Text="{Binding [never_words], Source={x:Static ui:Loc.Instance}, Mode=OneWay}"/></TextBlock>
                                 <TextBox x:Name="NeverBox" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Label}" Text="{ui:T always_words}"/>
+                                <TextBlock Style="{StaticResource Label}"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Tag, ElementName=ProOptions, Mode=OneWay}"/><Run Text="{Binding [always_words], Source={x:Static ui:Loc.Instance}, Mode=OneWay}"/></TextBlock>
                                 <TextBox x:Name="AlwaysBox" AcceptsReturn="True" Height="72" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" LostFocus="OnLists"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    <!-- Locked features open the comparison window. -->
+                    <Button x:Name="LockOverlay" Click="OnShowPro" Cursor="Hand" AutomationProperties.Name="{ui:T pro_locked}" ToolTip="{ui:T pro_locked}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="Transparent"/>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    </Grid>
                 </StackPanel>
 
                 <StackPanel x:Name="PageAbout">
@@ -226,5 +251,8 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+
+        <Button x:Name="BackToFreeButton" Grid.Row="2" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="0,4,0,12"
+                Content="{ui:T test_reset}" Click="OnBackToFree" Visibility="Collapsed"/>
     </Grid>
 </Window>

@@ -42,5 +42,16 @@
   "none": "Keine",
   "tray_paused": "Angehalten",
   "tray_settings": "Einstellungen",
+  "pro_active": "Pro aktiv",
+  "pro_locked": "Diese Funktion gehört zu Pro",
+  "col_free": "Kostenlos",
+  "f_languages": "8 Eingabesprachen",
+  "f_interface": "Hell und dunkel, 10 Oberflächensprachen",
+  "f_dictionary": "Persönliches Wörterbuch",
+  "close": "Schließen",
+  "yes": "Enthalten",
+  "no": "Nicht enthalten",
+  "test_purchase": "Testversion: Es wird nichts berechnet. Kauf von Pro simulieren?",
+  "test_reset": "Zurück zu Kostenlos (Test)",
   "tray_exit": "Beenden"
 }

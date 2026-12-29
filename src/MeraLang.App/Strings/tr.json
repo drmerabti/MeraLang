@@ -42,5 +42,16 @@
   "none": "Yok",
   "tray_paused": "Duraklatıldı",
   "tray_settings": "Ayarlar",
+  "pro_active": "Pro etkin",
+  "pro_locked": "Bu özellik Pro'ya dahildir",
+  "col_free": "Ücretsiz",
+  "f_languages": "8 yazım dili",
+  "f_interface": "Açık ve koyu, 10 arayüz dili",
+  "f_dictionary": "Kişisel sözlük",
+  "close": "Kapat",
+  "yes": "Var",
+  "no": "Yok",
+  "test_purchase": "Test sürümü: ücret alınmaz. Pro satın alımı taklit edilsin mi?",
+  "test_reset": "Ücretsize dön (test)",
   "tray_exit": "Çıkış"
 }

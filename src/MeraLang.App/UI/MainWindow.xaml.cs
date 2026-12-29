@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 using MeraLang.App.Platform;
 using MeraLang.Core;
 
@@ -60,6 +59,13 @@ public partial class MainWindow : Window
         ToggleButton.Content = Describe(settings.ToggleKey);
         Upsell.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
         ProOptions.IsEnabled = pro;
+        // The lock glyph shown before each Pro feature title.
+        ProOptions.Tag = pro ? "" : "\uE72E  ";
+        LockOverlay.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
+        NavLock.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
+        ProButtonText.Text = Loc.Instance[pro ? "pro_active" : "pro_buy"];
+        UpsellButton.Content = ProWindow.BuyLabel(_app);
+        BackToFreeButton.Visibility = AppEnvironment.IsTestBuild && pro ? Visibility.Visible : Visibility.Collapsed;
         ExcludedBox.Text = string.Join(Environment.NewLine, settings.ExcludedApps);
         NeverBox.Text = string.Join(Environment.NewLine, settings.NeverWords);
         AlwaysBox.Text = string.Join(Environment.NewLine, settings.AlwaysWords);
@@ -139,10 +145,9 @@ public partial class MainWindow : Window
         _app.ApplyTheme();
     }
 
-    private async void OnBuy(object sender, RoutedEventArgs e)
-    {
-        if (await AppEnvironment.BuyProAsync(new WindowInteropHelper(this).Handle)) _app?.SetPro(true);
-    }
+    private void OnShowPro(object sender, RoutedEventArgs e) => new ProWindow(_app) { Owner = this }.ShowDialog();
+
+    private void OnBackToFree(object sender, RoutedEventArgs e) => _app?.BackToFree();
 
     private static List<string> Lines(TextBox box) =>
         box.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();

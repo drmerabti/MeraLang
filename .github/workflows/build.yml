@@ -56,7 +56,7 @@ jobs:
           MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
           MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
         run: |
-          $version = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "1.0.0" }
+          $version = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "1.1.0" }
           ./packaging/build.ps1 -Version $version
           Get-ChildItem dist | ForEach-Object { Write-Host "::notice::built $($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB" }
 
@@ -67,12 +67,16 @@ jobs:
           Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
           $folder = "$env:LOCALAPPDATA\Programs\MeraLang"
           if (-not (Test-Path "$folder\MeraLang.exe")) { throw "not installed" }
+          $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          if (-not (Get-ItemProperty $runKey).MeraLang) { throw "start with Windows was not enabled" }
           $app = Start-Process "$folder\MeraLang.exe" -PassThru
           Start-Sleep 8
           if ($app.HasExited) { throw "the installed app exited" }
           $app.Kill(); $app.WaitForExit()
           Start-Process "$folder\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
-          Write-Host "::notice::installed, ran and uninstalled"
+          Start-Sleep 3
+          if ((Get-ItemProperty $runKey).MeraLang) { throw "the startup entry survived uninstall" }
+          Write-Host "::notice::installed with start-up on, ran and uninstalled"
 
       # While testing, only the test installer is published. The two public files appear for a
       # version tag, or when the workflow is run by hand with "full" ticked.

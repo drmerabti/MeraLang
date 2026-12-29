@@ -13,9 +13,9 @@
     <!-- ThemeMode (the Fluent theme switch) is still marked experimental in .NET 10. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
-  <!-- Test build only: -p:ProUnlocked=true. Never used for the Store or the public installer. -->
-  <PropertyGroup Condition="'$(ProUnlocked)'=='true'">
-    <DefineConstants>$(DefineConstants);PRO_UNLOCKED</DefineConstants>
+  <!-- Test build only: -p:TestBuild=true adds a simulated Pro purchase. Never used for the Store or the public installer. -->
+  <PropertyGroup Condition="'$(TestBuild)'=='true'">
+    <DefineConstants>$(DefineConstants);TEST_BUILD</DefineConstants>
   </PropertyGroup>
   <!-- CI only: -p:SelfTest=true adds the end-to-end typing test. -->
   <PropertyGroup Condition="'$(SelfTest)'=='true'">

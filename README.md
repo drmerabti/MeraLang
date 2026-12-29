@@ -11,8 +11,9 @@ Offline; typed text is never saved or sent.
 
 Open the **Actions** tab, pick the latest successful **build** run and look under **Artifacts**.
 
-While testing, there is one download: `MeraLang-<version>-TEST-ProUnlocked-Setup.exe`, the test
-installer with every Pro feature. Do not distribute it.
+While testing, there is one download: `MeraLang-<version>-TEST-Setup.exe`, the test installer.
+It starts as the Free edition; **Get Pro** simulates a purchase without payment, and **Back to Free**
+at the bottom of Settings repeats the journey. Do not distribute it.
 
 The two public files (`MeraLang-setup`, the Free EXE installer, and `MeraLang-store-msixbundle`, the
 unsigned bundle for Partner Center) are published when you run the workflow by hand with **full**
@@ -31,7 +32,7 @@ ticked, or push a tag such as `v1.0.0`, which also creates a draft GitHub releas
 
 Free: everything not listed under Pro (automatic correction, revert key `Pause`, switch-only mode,
 on/off per language, on/off hotkey, statistics, themes, 10 interface languages).
-Pro (one-time Store add-on, about $4.99): per-app rules, personal dictionary, convert selected text
+Pro (one-time Store add-on, $4.99; set the same price in Partner Center): per-app rules, personal dictionary, convert selected text
 (`Ctrl+Shift+F9`).
 
 ## Limits

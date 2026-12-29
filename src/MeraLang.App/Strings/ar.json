@@ -42,5 +42,16 @@
   "none": "لا شيء",
   "tray_paused": "متوقف",
   "tray_settings": "الإعدادات",
+  "pro_active": "Pro مُفعّل",
+  "pro_locked": "هذه الميزة ضمن Pro",
+  "col_free": "مجاني",
+  "f_languages": "8 لغات كتابة",
+  "f_interface": "مظهر فاتح وداكن، 10 لغات واجهة",
+  "f_dictionary": "قاموس شخصي",
+  "close": "إغلاق",
+  "yes": "نعم",
+  "no": "لا",
+  "test_purchase": "نسخة اختبار: لن يُدفع أي مبلغ. هل تريد محاكاة شراء Pro؟",
+  "test_reset": "العودة إلى المجاني (اختبار)",
   "tray_exit": "خروج"
 }

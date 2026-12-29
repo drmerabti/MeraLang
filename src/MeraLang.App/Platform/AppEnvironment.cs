@@ -13,10 +13,14 @@ internal static class AppEnvironment
     public const string StoreAppId = "";
     public const string ProAddOnId = "";
 
-#if PRO_UNLOCKED
+    public const string DefaultProPrice = "$4.99";
+
+#if TEST_BUILD
+    public static readonly bool IsTestBuild = true;
     public const string Name = "MeraLang Test";
     public const string Id = "MeraLangTest";
 #else
+    public static readonly bool IsTestBuild = false;
     public const string Name = "MeraLang";
     public const string Id = "MeraLang";
 #endif
@@ -68,11 +72,9 @@ internal static class AppEnvironment
         else key.DeleteValue(Id, throwOnMissingValue: false);
     }
 
+    /// <summary>Whether the Store says Pro was bought. The test build keeps its own flag instead.</summary>
     public static async Task<bool> HasProAsync()
     {
-#if PRO_UNLOCKED
-        return await Task.FromResult(true);
-#else
         if (!IsPackaged || ProAddOnId.Length == 0) return false;
         try
         {
@@ -84,7 +86,21 @@ internal static class AppEnvironment
         {
             return false;
         }
-#endif
+    }
+
+    /// <summary>The price in the buyer's market, or the list price when the Store cannot be asked.</summary>
+    public static async Task<string> ProPriceAsync()
+    {
+        if (!IsPackaged || ProAddOnId.Length == 0) return DefaultProPrice;
+        try
+        {
+            var result = await StoreContext.GetDefault().GetStoreProductsAsync(["Durable"], [ProAddOnId]);
+            return result.Products.Values.FirstOrDefault()?.Price.FormattedPrice ?? DefaultProPrice;
+        }
+        catch (COMException)
+        {
+            return DefaultProPrice;
+        }
     }
 
     /// <summary>Starts the Store purchase, or opens the Store page from the EXE edition.</summary>

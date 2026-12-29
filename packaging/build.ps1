@@ -1,6 +1,6 @@
-# Builds dist/: the EXE installer, the Pro-unlocked test installer and the .msixbundle.
+# Builds dist/: the EXE installer, the test installer and the .msixbundle.
 # Needs Windows, the .NET 10 SDK, the Windows SDK and Inno Setup 6.3+.
-param([string]$Version = "1.0.0")
+param([string]$Version = "1.1.0")
 
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
@@ -12,9 +12,9 @@ $rids = "win-x64", "win-x86", "win-arm64"
 Remove-Item $build, $dist -Recurse -Force -ErrorAction SilentlyContinue
 New-Item $build, $dist -ItemType Directory | Out-Null
 
-function Publish($edition, $unlocked) {
+function Publish($edition, $test) {
     foreach ($rid in $rids) {
-        dotnet publish $project -c Release -r $rid --self-contained -p:Version=$Version -p:ProUnlocked=$unlocked `
+        dotnet publish $project -c Release -r $rid --self-contained -p:Version=$Version -p:TestBuild=$test `
             -p:DebugType=none -p:DebugSymbols=false -o (Join-Path $build "$edition/$rid") | Out-Host
     }
 }
@@ -22,10 +22,10 @@ function Publish($edition, $unlocked) {
 Publish "release" "false"
 Publish "test" "true"
 
-# The public builds must never carry the unlocked edition.
+# The public builds must never carry the test edition and its pretend purchase.
 foreach ($rid in $rids) {
     $text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes("$build/release/$rid/MeraLang.dll"))
-    if ($text.Contains("MeraLang Test")) { throw "release/$rid was built with ProUnlocked" }
+    if ($text.Contains("MeraLang Test")) { throw "release/$rid was built with TestBuild" }
 }
 
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -34,7 +34,7 @@ function Installer($edition, $name, $id, $guid, $output) {
         "/DPublishDir=$build\$edition" "/DOutputDir=$dist" "/DOutputName=$output" "$PSScriptRoot\installer.iss"
 }
 Installer "release" "MeraLang" "MeraLang" "{{6C8B2F5E-3B1D-4E0A-9C57-2A7D4E91B6F3}" "MeraLang-$Version-Setup"
-Installer "test" "MeraLang Test" "MeraLangTest" "{{A1F4C9D2-7E36-4B85-8D0C-5F92E1A3C764}" "MeraLang-$Version-TEST-ProUnlocked-Setup"
+Installer "test" "MeraLang Test" "MeraLangTest" "{{A1F4C9D2-7E36-4B85-8D0C-5F92E1A3C764}" "MeraLang-$Version-TEST-Setup"
 
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1

@@ -42,5 +42,16 @@
   "none": "なし",
   "tray_paused": "一時停止中",
   "tray_settings": "設定",
+  "pro_active": "Pro 有効",
+  "pro_locked": "この機能は Pro に含まれます",
+  "col_free": "無料",
+  "f_languages": "8 つの入力言語",
+  "f_interface": "ライトとダーク、10 の表示言語",
+  "f_dictionary": "ユーザー辞書",
+  "close": "閉じる",
+  "yes": "あり",
+  "no": "なし",
+  "test_purchase": "テスト版です。料金はかかりません。Pro の購入を再現しますか？",
+  "test_reset": "無料版に戻す（テスト）",
   "tray_exit": "終了"
 }

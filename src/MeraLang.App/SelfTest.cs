@@ -74,6 +74,11 @@ internal static class SelfTest
                     Capture(window, Path.Combine(folder, $"{code}-{theme.Value}-{page}.png"));
                 }
                 window.Close();
+                var pro = new ProWindow();
+                pro.Show();
+                await Task.Delay(400);
+                Capture(pro, Path.Combine(folder, $"{code}-{theme.Value}-pro.png"));
+                pro.Close();
             }
             Loc.Instance.Use("en");
             await TypingAsync(handles[Language.English], Check);

@@ -64,10 +64,52 @@ public partial class App : Application
         UpdateTray();
 
         if (firstRun) Save();
+        if (!Settings.StartupApplied) await EnableStartupOnceAsync();
         var silent = e.Args.Contains("--tray") || AppEnvironment.StartedByStartupTask;
         if (firstRun || !silent) ShowSettings();
 
-        SetPro(await AppEnvironment.HasProAsync());
+        SetPro(AppEnvironment.IsTestBuild ? Settings.TestPro : await AppEnvironment.HasProAsync());
+        ProPrice = await AppEnvironment.ProPriceAsync();
+    }
+
+    internal string ProPrice { get; private set; } = AppEnvironment.DefaultProPrice;
+
+    private async Task EnableStartupOnceAsync()
+    {
+        try
+        {
+            await AppEnvironment.SetStartsWithWindowsAsync(true);
+            Change(s => s.StartupApplied = true);
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException or System.IO.IOException)
+        {
+            System.Diagnostics.Debug.WriteLine(e); // Tried again at the next start.
+        }
+    }
+
+    /// <summary>The "Get Pro" button: a Store purchase, or a pretend one in the test build.</summary>
+    internal async Task BuyProAsync(Window owner)
+    {
+        if (AppEnvironment.IsTestBuild)
+        {
+            var answer = MessageBox.Show(owner, Loc.Instance["test_purchase"], AppEnvironment.Name,
+                MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel,
+                Loc.Instance.RightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None);
+            if (answer != MessageBoxResult.OK) return;
+            Change(s => s.TestPro = true);
+            SetPro(true);
+        }
+        else if (await AppEnvironment.BuyProAsync(new System.Windows.Interop.WindowInteropHelper(owner).Handle))
+        {
+            SetPro(true);
+        }
+    }
+
+    /// <summary>Test build only: forget the pretend purchase.</summary>
+    internal void BackToFree()
+    {
+        Change(s => s.TestPro = false);
+        SetPro(false);
     }
 
     internal void SetPro(bool value)
@@ -136,7 +178,7 @@ public partial class App : Application
     }
 
     private void UpdateTray() => _tray?.SetTip(
-        Settings.Enabled ? AppEnvironment.Name : $"{AppEnvironment.Name} — {Loc.Instance["tray_paused"]}");
+        Settings.Enabled ? AppEnvironment.Name : $"{AppEnvironment.Name} ({Loc.Instance["tray_paused"]})");
 
     private ContextMenu BuildTrayMenu()
     {

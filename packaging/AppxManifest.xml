@@ -32,7 +32,7 @@
                           Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
         <desktop:Extension Category="windows.startupTask" Executable="MeraLang.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="MeraLangStartup" Enabled="false" DisplayName="MeraLang" />
+          <desktop:StartupTask TaskId="MeraLangStartup" Enabled="true" DisplayName="MeraLang" />
         </desktop:Extension>
       </Extensions>
     </Application>
